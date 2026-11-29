@@ -319,9 +319,17 @@ class App:
 
     def _start_reading(self, activate):
         self.busy = True
-        self.overlay.hide()              # never read our own marks
-        self.root.after(80, lambda: threading.Thread(target=self._worker, args=(activate,),
-                                                     daemon=True).start())
+        # never read our own marks nor our own window when it overlaps the game
+        self.overlay.hide()
+        self._set_invisible(True)
+        self.root.after(150, lambda: threading.Thread(target=self._worker, args=(activate,),
+                                                      daemon=True).start())
+
+    def _set_invisible(self, on):
+        try:
+            self.root.attributes("-alpha", 0.0 if on else 1.0)
+        except tk.TclError:
+            pass
 
     def _worker(self, activate):
         try:
@@ -342,6 +350,7 @@ class App:
             while True:
                 kind, payload = self.events.get_nowait()
                 self.busy = False
+                self._set_invisible(False)
                 if kind == "board":
                     self._analyse_board(*payload, quiet=self.live.get())
                 elif kind == "error":
