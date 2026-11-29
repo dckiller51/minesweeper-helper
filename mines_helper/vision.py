@@ -101,9 +101,9 @@ def _chain(p, pitch):
         return None
     st = sm[best]
     med = np.median(st)
-    while len(best) > 3 and st[0] < 0.55 * med:      # faint background grid around
+    while len(best) > 3 and st[0] < 0.35 * med:      # faint background grid around
         best, st = best[1:], st[1:]
-    while len(best) > 3 and st[-1] < 0.55 * med:
+    while len(best) > 3 and st[-1] < 0.35 * med:
         best, st = best[:-1], st[:-1]
     xs = np.array(best, float)
     slope, icpt = np.polyfit(np.arange(len(xs)), xs, 1)

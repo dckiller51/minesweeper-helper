@@ -13,7 +13,7 @@ from mines_helper.solver import Contradiction, analyse, parse  # noqa: E402
 from mines_helper.vision import find_lattice, read_board  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
-FILES = sorted(f for f in glob.glob(os.path.join(DATA, "*.jpg")) if "clipped" not in f)
+FILES = sorted(f for f in glob.glob(os.path.join(DATA, "*.jpg")) + glob.glob(os.path.join(DATA, "*.png")) if "clipped" not in f)
 
 
 def name_of(path):

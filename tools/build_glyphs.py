@@ -28,6 +28,6 @@ def samples(files):
 
 
 if __name__ == "__main__":
-    X, y, _ = samples(sorted(glob.glob(os.path.join(ROOT, "tests", "data", "*.jpg"))))
+    X, y, _ = samples(sorted(glob.glob(os.path.join(ROOT, "tests", "data", "*.*"))))
     np.savez_compressed(os.path.join(ROOT, "mines_helper", "glyphs.npz"), X=X, y=y)
     print(len(y), "samples:", {k: int((y == k).sum()) for k in sorted(set(y))})

@@ -9,7 +9,7 @@ from build_glyphs import samples              # noqa: E402
 from mines_helper import vision               # noqa: E402
 from mines_helper.solver import analyse, Contradiction  # noqa: E402
 
-files = sorted(glob.glob(os.path.join(ROOT, "tests", "data", "*.jpg")))
+files = sorted(glob.glob(os.path.join(ROOT, "tests", "data", "*.*")))
 X, y, src = samples(files)
 bad = 0
 for f in files:

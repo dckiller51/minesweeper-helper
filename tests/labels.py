@@ -126,6 +126,7 @@ EXPECTED = {
     "expert30-start": EXPERT,
     "expert30-mid": EXPERT_MID,
     "expert30-window": EXPERT_LATE,
+    "expert30-user": EXPERT_LATE,
     "retro30-mid": EXPERT_MID,
     "garden30-mid": EXPERT_MID,
 }
