@@ -115,6 +115,25 @@ EXPERT_LATE = """
 ............2...2.32211012.222
 """
 
+DETONATION = """
+.......211*11*.1
+...3.32*111112..
+.....1111011111.
+.....200112*11..
+.....1002.312221
+.....1002.201*10
+...2.1####101121
+2.....####00001*
+......####000011
+2.....####001110
+.....1.210112*10
+1......*201*2110
+3331113.20111000
+**10002231101110
+*310001*2*102*20
+1100001121102*20
+"""
+
 EXPECTED = {
     "flags-intermediate": FLAGS,
     "classic16-start": START16,
@@ -127,6 +146,7 @@ EXPECTED = {
     "expert30-mid": EXPERT_MID,
     "expert30-window": EXPERT_LATE,
     "expert30-user": EXPERT_LATE,
+    "detonation16": DETONATION,
     "retro30-mid": EXPERT_MID,
     "garden30-mid": EXPERT_MID,
 }

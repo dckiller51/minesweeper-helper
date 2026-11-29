@@ -24,7 +24,7 @@ réponse.
 | | |
 |---|---|
 | Classique 8×8, 9×9, 16×16, Expert 30×16, Personnalisé | ✅ |
-| Défis du jour (ex. *Drapeaux* : trouver N mines) | ✅ y compris les plateaux à trous |
+| Défis du jour : *Drapeaux*, *Détonation* (faire exploser les mines)… | ✅ y compris les plateaux à trous |
 | Thèmes Défaut, Jardin et Rétro | ✅ |
 | Toutes tailles d'écran, mise à l'échelle 100 % à 250 % | ✅ |
 | Drapeaux mal placés | ✅ signalés |
@@ -51,6 +51,8 @@ Options :
   drapeaux ne sont jamais pris pour acquis (un drapeau faux fausserait toutes
   les déductions autour) — et un drapeau qui ne peut pas être une mine est
   signalé.
+- **Défi Détonation** : quand aucune mine n'est certaine, la mine la plus
+  probable est proposée (au lieu de la case la moins risquée).
 - **Ouvrir une image… / Coller une image** : analyse une capture
   (Windows + Maj + S, puis « Coller une image »).
 

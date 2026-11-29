@@ -90,12 +90,12 @@ def test_reading_never_gives_wrong_certainties(path):
     truth = board(name)
     rd = read_board(cv2.imread(path))
     assert rd is not None
-    # allowed differences: an unreadable number ("u"), a hole read as a covered
-    # cell, a flag read as a covered cell -- all of them only remove facts
+    # allowed differences: an unreadable number ("u"), a hole, a flag or an
+    # exploded mine read as a covered cell -- all of them only remove facts
     for i, row in enumerate(truth):
         for j, ch in enumerate(row):
             got = rd.board[i][j]
-            assert got == ch or got == "u" or (ch in "#F" and got == "."), (i, j, ch, got)
+            assert got == ch or got == "u" or (ch in "#F*" and got == "."), (i, j, ch, got)
     trust = name.startswith("flags")
     a = analyse(rd.board, trust_flags=trust)
     t = analyse(truth, trust_flags=trust)

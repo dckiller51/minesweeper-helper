@@ -20,9 +20,9 @@ def samples(files):
         cells, _ = read_cells(img, lat)
         for (r, c), (base, spread, feat) in cells.items():
             ch = b[r][c]
-            if ch in "12345678F" and feat is not None:
+            if ch in "12345678F*" and feat is not None:
                 X.append(feat); y.append(ch); src.append(os.path.basename(f))
-            elif ch in "12345678F":
+            elif ch in "12345678F*":
                 print("no glyph found:", f, r, c, ch)
     return np.array(X, np.float32), np.array(y), np.array(src)
 

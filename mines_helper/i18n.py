@@ -15,6 +15,8 @@ LANGUAGES = {"fr": "Français", "en": "English", "es": "Español", "de": "Deutsc
 
 STRINGS = {
     "en": {
+        "hunt": "Detonation challenge: I must find the mines",
+        "no_mine": "No certain mine: the most likely is {cell} ({p} %).",
         "clipped": "The game shows only part of the board: enlarge or maximise the Minesweeper "
                    "window so the whole board is visible, then try again.",
         "title": "Minesweeper Helper {v} — compatible with Microsoft Minesweeper",
@@ -63,6 +65,8 @@ STRINGS = {
         "error": "Error: {e}",
     },
     "fr": {
+        "hunt": "Défi Détonation : je dois trouver les mines",
+        "no_mine": "Aucune mine certaine : la plus probable est {cell} ({p} %).",
         "clipped": "Le jeu n'affiche qu'une partie du plateau : agrandissez la fenêtre de Minesweeper "
                    "(ou mettez-la en plein écran) pour qu'il soit entièrement visible, puis réessayez.",
         "title": "Minesweeper Helper {v} — compatible avec Microsoft Minesweeper",
@@ -112,6 +116,8 @@ STRINGS = {
         "error": "Erreur : {e}",
     },
     "es": {
+        "hunt": "Desafío Detonación: debo encontrar las minas",
+        "no_mine": "Ninguna mina segura: la más probable es {cell} ({p} %).",
         "clipped": "El juego solo muestra parte del tablero: agrande o maximice la ventana de "
                    "Minesweeper para que se vea entero y vuelva a intentarlo.",
         "title": "Minesweeper Helper {v} — compatible con Microsoft Minesweeper",
@@ -161,6 +167,8 @@ STRINGS = {
         "error": "Error: {e}",
     },
     "de": {
+        "hunt": "Detonations-Herausforderung: Ich muss die Minen finden",
+        "no_mine": "Keine sichere Mine: am wahrscheinlichsten ist {cell} ({p} %).",
         "clipped": "Das Spiel zeigt nur einen Teil des Spielfelds: Vergrößern oder maximieren Sie das "
                    "Minesweeper-Fenster, damit das ganze Feld sichtbar ist, und versuchen Sie es erneut.",
         "title": "Minesweeper Helper {v} — kompatibel mit Microsoft Minesweeper",

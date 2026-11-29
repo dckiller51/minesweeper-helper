@@ -55,9 +55,11 @@ class App:
         self.show_overlay = tk.BooleanVar(value=self.settings.get("overlay", True))
         self.live = tk.BooleanVar(value=False)
         self.trust_flags = tk.BooleanVar(value=False)
+        self.hunt = tk.BooleanVar(value=False)
         self.show_overlay.trace_add("write", lambda *_: self._on_overlay_toggle())
         self.live.trace_add("write", lambda *_: self._on_live_toggle())
         self.trust_flags.trace_add("write", lambda *_: self._reanalyse())
+        self.hunt.trace_add("write", lambda *_: self._show_result())
         self._mouse_down = False
         self._pending = None
         self._game_rect = None
@@ -118,34 +120,36 @@ class App:
             row=2, column=0, columnspan=2, sticky="w", pady=(4, 0))
         ttk.Checkbutton(right, text=t("trust_flags"), variable=self.trust_flags).grid(
             row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
+        ttk.Checkbutton(right, text=t("hunt"), variable=self.hunt).grid(
+            row=4, column=0, columnspan=2, sticky="w", pady=(4, 0))
         bar = ttk.Frame(right)
-        bar.grid(row=4, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        bar.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(10, 0))
         ttk.Button(bar, text=t("btn_open"), command=self.on_open).pack(side="left", expand=True, fill="x")
         ttk.Button(bar, text=t("btn_paste"), command=self.on_paste).pack(side="left", expand=True,
                                                                           fill="x", padx=(6, 0))
 
         self.summary = ttk.Label(right, text="", font=("Segoe UI", 11, "bold"), wraplength=340,
                                  justify="left")
-        self.summary.grid(row=5, column=0, columnspan=2, sticky="w", pady=(14, 0))
+        self.summary.grid(row=6, column=0, columnspan=2, sticky="w", pady=(14, 0))
 
         opts = ttk.Frame(right)
-        opts.grid(row=6, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        opts.grid(row=7, column=0, columnspan=2, sticky="w", pady=(10, 0))
         ttk.Label(opts, text=t("language")).pack(side="left")
         self.lang_box = ttk.Combobox(opts, state="readonly", width=12, values=list(LANGUAGES.values()))
         self.lang_box.set(LANGUAGES[get_language()])
         self.lang_box.pack(side="left", padx=6)
         self.lang_box.bind("<<ComboboxSelected>>", self._on_language)
 
-        ttk.Label(right, text=t("log_title")).grid(row=7, column=0, sticky="w", pady=(10, 0))
+        ttk.Label(right, text=t("log_title")).grid(row=8, column=0, sticky="w", pady=(10, 0))
         self.logbox = tk.Text(right, height=9, width=44, wrap="word", state="disabled",
                               font=("Segoe UI", 9), relief="flat", bg="#f6f7f9")
-        self.logbox.grid(row=8, column=0, columnspan=2, sticky="nsew")
-        right.rowconfigure(8, weight=1)
+        self.logbox.grid(row=9, column=0, columnspan=2, sticky="nsew")
+        right.rowconfigure(9, weight=1)
         self.status = ttk.Label(right, text=t("ready"), foreground=ACCENT, wraplength=340,
                                 justify="left", font=("Segoe UI", 9, "bold"))
-        self.status.grid(row=9, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        self.status.grid(row=10, column=0, columnspan=2, sticky="w", pady=(8, 0))
         ttk.Label(right, text=t("disclaimer"), foreground="#888", font=("Segoe UI", 8),
-                  wraplength=340, justify="left").grid(row=10, column=0, columnspan=2, sticky="w",
+                  wraplength=340, justify="left").grid(row=11, column=0, columnspan=2, sticky="w",
                                                        pady=(8, 0))
 
     def _on_language(self, _ev=None):
@@ -199,6 +203,9 @@ class App:
                     cv.create_text(x + s / 2, y + s / 2, text="?", font=f, fill="#999")
                 elif ch == "F":
                     cv.create_text(x + s / 2, y + s / 2, text="⚑", font=f, fill="#d32f2f")
+                elif ch == "*":
+                    cv.create_rectangle(x + 1, y + 1, x + s - 1, y + s - 1, fill="#222", outline="")
+                    cv.create_text(x + s / 2, y + s / 2, text="✹", font=f, fill="#4fc3f7")
                 p = (r, c)
                 rad = s * 0.34
                 cx, cy = x + s / 2, y + s / 2
@@ -216,9 +223,21 @@ class App:
                                    width=max(2, s // 10), dash=(3, 2))
 
     def _guess(self):
-        """(cell, risk) to suggest when nothing is safe."""
+        """(cell, risk) to suggest: when nothing is safe, the least risky cell;
+        in the Detonation challenge, when no mine is certain, the most likely
+        mine."""
         res = self.result
-        if not res or res.safes:
+        if not res:
+            return None
+        if self.hunt.get():
+            if res.mines:
+                return None
+            cand = {p: r for p, r in res.risk.items() if p not in res.safes}
+            if not cand:
+                return None
+            g = max(cand, key=cand.get)
+            return g, cand[g]
+        if res.safes:
             return None
         g = res.best_guess()
         if g is None:
@@ -253,7 +272,12 @@ class App:
             return
         lines = [t("summary", m=len(res.mines), s=len(res.safes))]
         g = self._guess()
-        if not res.safes:
+        if self.hunt.get() and not res.mines:
+            if g:
+                lines.append(t("no_mine", cell=cell_name(*g[0]), p=int(round(100 * g[1]))))
+            else:
+                lines.append(t("no_info"))
+        elif not self.hunt.get() and not res.safes:
             if g:
                 lines.append(t("no_safe", cell=cell_name(*g[0]), p=int(round(100 * g[1]))))
             else:

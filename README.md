@@ -23,7 +23,7 @@ board.
 | | |
 |---|---|
 | Classic 8×8, 9×9, 16×16, Expert 30×16, Custom | ✅ |
-| Daily challenges (e.g. *Flags*: find N mines) | ✅ including boards with holes |
+| Daily challenges: *Flags*, *Detonation* (blow up the mines)… | ✅ including boards with holes |
 | Default, Garden and Retro themes | ✅ |
 | Any screen size, 100 % to 250 % scaling | ✅ |
 | Wrong flags | ✅ flagged |
@@ -48,6 +48,8 @@ Options:
   challenge, whose flags are given by the game. Your own flags are never
   trusted otherwise (a wrong flag would spoil every deduction around it) — and
   a flag that cannot be a mine is shown.
+- **Detonation challenge**: when no mine is certain, the most likely mine is
+  suggested (instead of the least risky cell).
 - **Open an image… / Paste an image**: analyses a screenshot
   (Windows + Shift + S, then "Paste an image").
 

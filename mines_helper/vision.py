@@ -379,7 +379,11 @@ def read_board(img: np.ndarray, min_conf: float = 0.8) -> Optional[BoardReading]
             base, spread, f = cells[(r, c)]
             l, cf = labels[(r, c)]
             is_rev = group_of[(r, c)] in revealed_group
-            if bg is not None and np.linalg.norm(base - bg) < 14 and not is_rev and l != "F":
+            if l == "*" and cf >= min_conf:
+                row.append("*")                 # exploded mine (Detonation challenge)
+            elif bg is not None and f is None and np.linalg.norm(base - bg) < 14 and not is_rev:
+                # a hole has no symbol; anything doubtful stays a covered cell
+                # (a covered cell too many never makes a deduction wrong)
                 row.append("#")
             elif l == "F" and cf >= min_conf:
                 row.append("F")
@@ -398,6 +402,26 @@ def read_board(img: np.ndarray, min_conf: float = 0.8) -> Optional[BoardReading]
         board.append("".join(row))
     # unsure digits must not be used as facts: "u" = revealed, unreadable
     out = [list(row) for row in board]
+    # the game's holes are big shapes: a small patch of "hole" is more likely
+    # a tile we could not read (e.g. an exploded mine) -> keep it covered
+    seen = set()
+    for r in range(lat.rows):
+        for c in range(lat.cols):
+            if out[r][c] != "#" or (r, c) in seen:
+                continue
+            comp, stack = [], [(r, c)]
+            seen.add((r, c))
+            while stack:
+                y, x = stack.pop()
+                comp.append((y, x))
+                for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                    if 0 <= yy < lat.rows and 0 <= xx < lat.cols and out[yy][xx] == "#" \
+                            and (yy, xx) not in seen:
+                        seen.add((yy, xx))
+                        stack.append((yy, xx))
+            if len(comp) < 4:
+                for (y, x) in comp:
+                    out[y][x] = "."
     for (r, c) in unsure:
         out[r][c] = "u"
     # the game opens every neighbour of an empty cell: an "empty" cell next to
