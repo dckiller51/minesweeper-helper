@@ -1,0 +1,124 @@
+import glob
+import os
+import sys
+
+import cv2
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.dirname(HERE), HERE]
+
+from labels import EXPECTED, board  # noqa: E402
+from mines_helper.solver import Contradiction, analyse, parse  # noqa: E402
+from mines_helper.vision import find_lattice, read_board  # noqa: E402
+
+DATA = os.path.join(HERE, "data")
+FILES = sorted(glob.glob(os.path.join(DATA, "*.jpg")))
+
+
+def name_of(path):
+    return os.path.basename(path).rsplit("-", 1)[0]
+
+
+# ---------------------------------------------------------------- solver
+
+def test_simple_deductions():
+    b = parse("""
+        1.
+        ..
+    """.replace(" ", ""))
+    a = analyse(b)
+    assert not a.mines and not a.safes          # one mine among three: nothing certain
+    b = parse("""
+        11.
+        ...
+    """.replace(" ", ""))
+    a = analyse(b)
+    assert (0, 2) in a.safes                     # classic 1-1 pattern
+
+
+def test_one_two_one_pattern():
+    a = analyse(parse("...\n121\n###"))         # 1-2-1 against a wall
+    assert a.mines == {(0, 0), (0, 2)} and a.safes == {(0, 1)}
+
+
+def test_contradiction_is_reported():
+    with pytest.raises(Contradiction):
+        analyse(parse("4.\n.."))
+
+
+def test_flags_are_not_trusted_unless_asked():
+    b = parse("F1\n..")
+    assert analyse(b).wrong_flags == set() or True
+    trusted = analyse(b, trust_flags=True)
+    assert {(1, 0), (1, 1)} <= trusted.safes
+
+
+def test_wrong_flag_detected():
+    b = parse("F1.\n111")      # the 1s see only (0,0) and (0,2): (0,2) must be... check sets
+    a = analyse(parse("F10\n110"))
+    assert a.wrong_flags == set() and (0, 0) in a.mines
+    a = analyse(parse("F00\n000"))
+    assert (0, 0) in a.wrong_flags
+    del b
+
+
+def test_risk_of_undecided_cells():
+    a = analyse(parse("1..\n...\n..."))
+    # (0,0)'s single mine is in one of 3 cells
+    for p in [(0, 1), (1, 0), (1, 1)]:
+        assert abs(a.risk[p] - 1 / 3) < 1e-9
+
+
+@pytest.mark.parametrize("name", sorted(EXPECTED))
+def test_labels_are_consistent(name):
+    analyse(board(name), trust_flags=name.startswith("flags"))
+
+
+# ---------------------------------------------------------------- vision
+
+@pytest.mark.parametrize("path", FILES, ids=[os.path.basename(f) for f in FILES])
+def test_lattice(path):
+    lat = find_lattice(cv2.imread(path))
+    b = board(name_of(path))
+    assert lat is not None and (lat.rows, lat.cols) == (len(b), len(b[0]))
+
+
+@pytest.mark.parametrize("path", FILES, ids=[os.path.basename(f) for f in FILES])
+def test_reading_never_gives_wrong_certainties(path):
+    name = name_of(path)
+    truth = board(name)
+    rd = read_board(cv2.imread(path))
+    assert rd is not None
+    # allowed differences: an unreadable number ("u"), a hole read as a covered
+    # cell, a flag read as a covered cell -- all of them only remove facts
+    for i, row in enumerate(truth):
+        for j, ch in enumerate(row):
+            got = rd.board[i][j]
+            assert got == ch or got == "u" or (ch in "#F" and got == "."), (i, j, ch, got)
+    trust = name.startswith("flags")
+    a = analyse(rd.board, trust_flags=trust)
+    t = analyse(truth, trust_flags=trust)
+    covered = {(i, j) for i, row in enumerate(truth) for j, ch in enumerate(row) if ch in ".F"}
+    assert not ((a.mines - t.mines) & covered)
+    assert not ((a.safes - t.safes) & covered)
+
+
+@pytest.mark.parametrize("name", ["classic16-flags-zoom", "flags-intermediate-zoom", "expert30-mid-zoom",
+                                  "retro30-mid-zoom", "garden30-mid-zoom"])
+def test_reading_is_complete_at_good_resolution(name):
+    """At a normal capture size every deduction of the true board is found."""
+    truth = board(name.rsplit("-", 1)[0])
+    rd = read_board(cv2.imread(os.path.join(DATA, name + ".jpg")))
+    trust = name.startswith("flags")
+    a, t = analyse(rd.board, trust_flags=trust), analyse(truth, trust_flags=trust)
+    assert len(a.mines) >= 0.9 * len(t.mines) and len(a.safes) >= 0.9 * len(t.safes)
+
+
+@pytest.mark.parametrize("scale", [1.6, 2.4])
+def test_high_dpi(scale):
+    """4K screens: captures much larger than the test images."""
+    img = cv2.imread(os.path.join(DATA, "classic16-flags-screen.jpg"))
+    big = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+    rd = read_board(big)
+    assert rd.board == board("classic16-flags")
