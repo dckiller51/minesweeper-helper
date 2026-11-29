@@ -40,6 +40,10 @@ L'application existe en **français, anglais, espagnol et allemand**.
 4. Cochez **Suivre la partie** : la réponse se met à jour toute seule après
    chacun de vos coups.
 
+> Le plateau doit être entièrement visible : en Expert (30×16), une fenêtre de
+> jeu trop étroite coupe le plateau — agrandissez ou maximisez la fenêtre de
+> Minesweeper.
+
 Options :
 
 - **Les drapeaux du plateau sont sûrs** : à cocher pour le défi du jour

@@ -39,6 +39,9 @@ The app is available in **English, French, Spanish and German**.
 4. Tick **Follow the game** and the answer updates by itself after each of
    your moves.
 
+> The whole board must be visible: in Expert (30×16), a narrow game window
+> crops the board — enlarge or maximise the Minesweeper window.
+
 Options:
 
 - **The flags on the board are certain**: tick it for the *Flags* daily

@@ -13,7 +13,7 @@ from mines_helper.solver import Contradiction, analyse, parse  # noqa: E402
 from mines_helper.vision import find_lattice, read_board  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
-FILES = sorted(glob.glob(os.path.join(DATA, "*.jpg")))
+FILES = sorted(f for f in glob.glob(os.path.join(DATA, "*.jpg")) if "clipped" not in f)
 
 
 def name_of(path):
@@ -122,3 +122,15 @@ def test_high_dpi(scale):
     big = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
     rd = read_board(big)
     assert rd.board == board("classic16-flags")
+
+
+def test_clipped_board_is_detected():
+    """A game window too narrow for the Expert board crops it: refuse."""
+    from mines_helper.vision import board_clipped
+    img = cv2.imread(os.path.join(DATA, "clipped-window.jpg"))
+    assert board_clipped(img, find_lattice(img))
+    img = cv2.imread(os.path.join(DATA, "expert30-window-zoom.jpg"))
+    assert not board_clipped(img, find_lattice(img))
+    for path in glob.glob(os.path.join(DATA, "*-screen.jpg")):
+        img = cv2.imread(path)
+        assert not board_clipped(img, find_lattice(img)), path

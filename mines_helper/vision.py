@@ -289,6 +289,38 @@ def _background(lab, lat: Lattice):
     return np.median(np.concatenate(parts), axis=0)
 
 
+def board_clipped(img: np.ndarray, lat: Lattice) -> bool:
+    """True when the game shows only part of the board (window too small: the
+    game crops the board at the window edge or shades it under its side
+    panel). Meant for captures of the game window, where the board always has
+    a margin of background around it."""
+    H, W = img.shape[:2]
+    x0, y0 = lat.x0, lat.y0
+    x1, y1 = lat.x0 + lat.cols * lat.px, lat.y0 + lat.rows * lat.py
+    m = 0.75 * lat.px
+    if x0 < m or y0 < m or x1 > W - m or y1 > H - m:
+        return True
+    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)
+    a, b = int(0.08 * lat.px), max(int(0.08 * lat.px) + 2, int(0.4 * lat.px))
+    ys, xs = slice(int(y0), int(y1)), slice(int(x0), int(x1))
+    strips = {
+        "left": lab[ys, int(x0) - b:int(x0) - a],
+        "right": lab[ys, int(x1) + a:int(x1) + b],
+        "top": lab[int(y0) - b:int(y0) - a, xs],
+        "bottom": lab[int(y1) + a:int(y1) + b, xs],
+    }
+    med = {k: np.median(v.reshape(-1, 3), axis=0) for k, v in strips.items() if v.size}
+    if len(med) < 4:
+        return True
+    # each side must look like the background seen on the other axis
+    for side, other in (("left", ("top", "bottom")), ("right", ("top", "bottom")),
+                        ("top", ("left", "right")), ("bottom", ("left", "right"))):
+        if min(np.linalg.norm(med[side] - med[o]) for o in other) > 25 and \
+                np.linalg.norm(med[other[0]] - med[other[1]]) < 15:
+            return True
+    return False
+
+
 def read_cells(img: np.ndarray, lat: Lattice):
     """Per cell: (base Lab, ring spread, glyph features or None)."""
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)

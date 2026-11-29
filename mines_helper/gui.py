@@ -19,7 +19,7 @@ from .i18n import (LANGUAGES, cell_name, detect_language, get_language, load_set
                    save_settings, set_language, t)
 from .overlay import BADFLAG, GUESS, MINE, SAFE, Overlay
 from .solver import Contradiction, analyse
-from .vision import read_board
+from .vision import board_clipped, read_board
 
 ACCENT = "#0a5bd3"
 KOFI_RED = "#FF5E5B"
@@ -341,6 +341,9 @@ class App:
             if rd is None:
                 self.events.put(("error", t("no_board_game", path=save_debug(cap.image))))
                 return
+            if board_clipped(cap.image, rd.lattice):
+                self.events.put(("error", t("clipped")))
+                return
             self.events.put(("board", (rd, cap)))
         except Exception as e:
             self.events.put(("error", t("error", e=f"{e.__class__.__name__} {e}")))
@@ -356,7 +359,10 @@ class App:
                 elif kind == "error":
                     self.log(payload)
                     self.set_status(payload, error=True)
-                    self._update_overlay()
+                    self.result = None
+                    self.summary.configure(text="")
+                    self._draw()
+                    self.overlay.hide()
         except queue.Empty:
             pass
         self.root.after(100, self._poll)

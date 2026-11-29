@@ -15,6 +15,8 @@ LANGUAGES = {"fr": "Français", "en": "English", "es": "Español", "de": "Deutsc
 
 STRINGS = {
     "en": {
+        "clipped": "The game shows only part of the board: enlarge or maximise the Minesweeper "
+                   "window so the whole board is visible, then try again.",
         "title": "Minesweeper Helper {v} — compatible with Microsoft Minesweeper",
         "btn_analyse": "🔍  Analyse the game",
         "show_overlay": "Show the answer on the game",
@@ -61,6 +63,8 @@ STRINGS = {
         "error": "Error: {e}",
     },
     "fr": {
+        "clipped": "Le jeu n'affiche qu'une partie du plateau : agrandissez la fenêtre de Minesweeper "
+                   "(ou mettez-la en plein écran) pour qu'il soit entièrement visible, puis réessayez.",
         "title": "Minesweeper Helper {v} — compatible avec Microsoft Minesweeper",
         "btn_analyse": "🔍  Analyser le jeu",
         "show_overlay": "Afficher la réponse sur le jeu",
@@ -108,6 +112,8 @@ STRINGS = {
         "error": "Erreur : {e}",
     },
     "es": {
+        "clipped": "El juego solo muestra parte del tablero: agrande o maximice la ventana de "
+                   "Minesweeper para que se vea entero y vuelva a intentarlo.",
         "title": "Minesweeper Helper {v} — compatible con Microsoft Minesweeper",
         "btn_analyse": "🔍  Analizar el juego",
         "show_overlay": "Mostrar la respuesta sobre el juego",
@@ -155,6 +161,8 @@ STRINGS = {
         "error": "Error: {e}",
     },
     "de": {
+        "clipped": "Das Spiel zeigt nur einen Teil des Spielfelds: Vergrößern oder maximieren Sie das "
+                   "Minesweeper-Fenster, damit das ganze Feld sichtbar ist, und versuchen Sie es erneut.",
         "title": "Minesweeper Helper {v} — kompatibel mit Microsoft Minesweeper",
         "btn_analyse": "🔍  Spiel analysieren",
         "show_overlay": "Antwort über dem Spiel anzeigen",
