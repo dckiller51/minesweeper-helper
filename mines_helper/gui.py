@@ -29,14 +29,14 @@ KOFI_RED_DARK = "#e04845"
 COVERED = "#9fd3f7"
 
 
-MODES = ("auto", "classic", "adventure")
+MODES = ("auto", "classic", "challenge", "adventure")
 
 
 def read_any(img, mode="auto"):
     """Adventure view or classic board ("auto": recognised from the picture)."""
     if mode == "adventure" or (mode == "auto" and looks_like_adventure(img)):
         return read_adventure(img)
-    return read_board(img)
+    return read_board(img, challenge=(mode == "challenge"))
 
 
 def save_debug(image, name="MinesweeperHelper-capture.png") -> str:
@@ -162,7 +162,7 @@ class App:
         self.lang_box.pack(side="left", padx=6)
         self.lang_box.bind("<<ComboboxSelected>>", self._on_language)
         ttk.Label(opts, text=t("mode")).pack(side="left", padx=(10, 0))
-        self.mode_box = ttk.Combobox(opts, state="readonly", width=11,
+        self.mode_box = ttk.Combobox(opts, state="readonly", width=13,
                                      values=[t("mode_" + m) for m in MODES])
         self.mode_box.set(t("mode_" + self.mode))
         self.mode_box.pack(side="left", padx=6)

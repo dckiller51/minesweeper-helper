@@ -257,3 +257,15 @@ def test_zone_crop_keeps_screen_positions():
     assert rd.board == full.board
     # a cell lands on the same screen point either way
     assert abs(part.to_screen(*rd.lattice.centre(3, 8))[0] - cap.to_screen(*full.lattice.centre(3, 8))[0]) <= 1
+
+
+def test_challenge_mode_forces_the_central_hole():
+    from labels import EXPECTED as L
+    img = cv2.imread(os.path.join(DATA, "flags-hard-fullscreen.jpg"))
+    rd = read_board(img, challenge=True)
+    assert rd.board == board("flags-hard")
+    # the hole is forced even where it is not recognised
+    path = [f for f in FILES if name_of(f) == "classic16-start"][0]
+    rd = read_board(cv2.imread(path), challenge=True)
+    assert all(rd.board[r][c] == "#" for r in range(6, 10) for c in range(6, 10))
+    assert L

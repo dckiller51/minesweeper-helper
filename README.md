@@ -59,6 +59,9 @@ Options:
   a bare floor tile is read as "a real 0, or a monster/trap already met".
   Numbers 1 to 4 are known; higher ones are ignored until captures of them
   are added.
+- **Mode**: *Automatic*, *Classic*, *Challenge (4x4)* (daily challenges:
+  the central 4×4 block is always a hole) or *Adventure*. Use Challenge only
+  for challenge boards: on a normal board it would hide 16 real cells.
 - **Choose the game area…**: if the board is not found (full screen, unusual
   window), draw a rectangle around it on the game; only that part is read
   (Esc or a simple click: back to automatic).

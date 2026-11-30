@@ -401,11 +401,13 @@ def read_cells(img: np.ndarray, lat: Lattice):
 
 
 def read_board(img: np.ndarray, min_conf: float = 0.8, lat: Optional[Lattice] = None,
-               _trim: int = 4) -> Optional[BoardReading]:
+               _trim: int = 4, challenge: bool = False) -> Optional[BoardReading]:
+    """challenge=True: a daily challenge board, whose central 4x4 block is
+    always a hole (chosen by the player, so not guessed)."""
     lat = lat or find_lattice(img)
     if lat is None:
         return None
-    rd = _read_board(img, lat, min_conf)
+    rd = _read_board(img, lat, min_conf, challenge)
     # a first or last row/column with no tile at all is not part of the board:
     # an edge of the window (e.g. the title bar in full screen) taken as a line
     b = rd.board
@@ -420,11 +422,11 @@ def read_board(img: np.ndarray, min_conf: float = 0.8, lat: Optional[Lattice] = 
         elif {row[-1] for row in b} == {"#"}:
             cut = Lattice(lat.x0, lat.y0, lat.px, lat.py, lat.cols - 1, lat.rows)
         if cut is not None:
-            return read_board(img, min_conf, cut, _trim - 1)
+            return read_board(img, min_conf, cut, _trim - 1, challenge)
     return rd
 
 
-def _read_board(img: np.ndarray, lat: Lattice, min_conf: float) -> BoardReading:
+def _read_board(img: np.ndarray, lat: Lattice, min_conf: float, challenge: bool = False) -> BoardReading:
     cells, lab = read_cells(img, lat)
     rd = reader()
     bg = _background(lab, lat)
@@ -493,10 +495,11 @@ def _read_board(img: np.ndarray, lat: Lattice, min_conf: float) -> BoardReading:
     if lat.rows % 2 == 0 and lat.cols % 2 == 0 and lat.rows >= 8 and lat.cols >= 8:
         r0, c0 = lat.rows // 2 - 2, lat.cols // 2 - 2
         block = [(r, c) for r in range(r0, r0 + 4) for c in range(c0, c0 + 4)]
-        if sum(out[r][c] == "#" for r, c in block) >= 6 and \
-                not any(out[r][c].isdigit() or out[r][c] in "u*" for r, c in block):
+        if challenge or (sum(out[r][c] == "#" for r, c in block) >= 6 and
+                         not any(out[r][c].isdigit() or out[r][c] in "u*" for r, c in block)):
             for r, c in block:
                 out[r][c] = "#"
+            unsure[:] = [p for p in unsure if p not in set(block)]
     # the game's holes are big shapes: a small patch of "hole" is more likely
     # a tile we could not read (e.g. an exploded mine) -> keep it covered
     seen = set()

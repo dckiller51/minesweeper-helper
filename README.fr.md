@@ -62,6 +62,9 @@ Options :
   compter les monstres et pièges déjà rencontrés : une case de sol nu est lue
   comme « un vrai 0, ou un monstre/piège déjà rencontré ». Les chiffres 1 à 4
   sont connus ; les suivants sont ignorés jusqu'à l'ajout de captures.
+- **Mode** : *Automatique*, *Classique*, *Défi (4x4)* (défis quotidiens : le
+  bloc central 4×4 est toujours un trou) ou *Aventure*. N'utilisez Défi que
+  pour les défis : sur un plateau normal, il masquerait 16 vraies cases.
 - **Choisir la zone de jeu…** : si le plateau n'est pas trouvé (plein écran,
   fenêtre inhabituelle), tracez un rectangle autour sur le jeu ; seule cette
   partie est lue (Échap ou un simple clic : retour en automatique).
