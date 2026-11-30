@@ -150,7 +150,7 @@ def test_challenge_hole_is_read_whole():
 ADV = os.path.join(DATA, "adventure")
 
 
-@pytest.mark.parametrize("name", ["donjon1-a.png", "donjon2-start.jpg", "donjon2-b.jpg"])
+@pytest.mark.parametrize("name", ["donjon1-a.png", "donjon2-start.jpg", "donjon2-b.jpg", "donjon2-native.png"])
 def test_adventure_matches_hand_solution(name):
     from adventure_labels import EXPECTED as ADV_EXPECTED
     from mines_helper.adventure import looks_like_adventure, read_adventure
@@ -199,3 +199,11 @@ def test_big_open_board_is_fast():
     except Contradiction:
         pass
     assert _t.monotonic() - t0 < 6
+
+
+def test_adventure_native_capture_uses_real_cells():
+    """4K capture of the game window: the wall bricks (two per cell) must
+    not make the reader pick a half-cell grid."""
+    img = cv2.imread(os.path.join(ADV, "donjon2-native.png"))
+    lat = find_lattice(img)
+    assert 150 < lat.px < 165 and 150 < lat.py < 165

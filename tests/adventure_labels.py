@@ -58,4 +58,5 @@ EXPECTED = {
     "donjon1-a.png": grid(DONJON1_A),
     "donjon2-start.jpg": grid(DONJON2_START),
     "donjon2-b.jpg": grid(DONJON2_B),
+    "donjon2-native.png": grid(DONJON2_B),      # same position, native 4K capture
 }

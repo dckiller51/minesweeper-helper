@@ -161,16 +161,25 @@ def _find_lattice(img: np.ndarray) -> Optional[Lattice]:
             for m in (1, 2, 3, 4):
                 if f / m >= 9:
                     cands.append(f / m)
-    best, best_cells = None, 0
+    # the board is the lattice covering the largest area; between lattices
+    # covering about the same area (a pitch and its multiples both fit a
+    # board), the finest one. Counting cells alone could prefer a "half-cell"
+    # grid locked on a texture (wall bricks in Adventure).
+    found = []
     tried = []
     for p in sorted(cands):
         if any(abs(p - q) < 0.03 * q for q in tried):
             continue
         tried.append(p)
         lat = _lattice_for(g, p)
-        if lat and lat.cols * lat.rows > best_cells:
-            best, best_cells = lat, lat.cols * lat.rows
-    return best
+        if lat:
+            found.append(lat)
+    if not found:
+        return None
+    area = lambda lt: lt.cols * lt.px * lt.rows * lt.py          # noqa: E731
+    top = max(area(lt) for lt in found)
+    near = [lt for lt in found if area(lt) >= 0.9 * top]
+    return max(near, key=lambda lt: lt.cols * lt.rows)
 
 
 # ------------------------------------------------------------------- cells
