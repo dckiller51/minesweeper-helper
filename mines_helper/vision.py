@@ -324,6 +324,7 @@ class BoardReading:
     adventure: bool = False
     markable: Optional[set] = None   # cells worth a mark (Adventure: dirt blocks only)
     cautious: Optional[List[str]] = None   # board to use if this one is contradictory
+    conflicts: List[Cell] = field(default_factory=list)  # numbers set aside (contradictory)
 
     def visible(self, p: Cell) -> bool:
         m = self.margin

@@ -160,6 +160,8 @@ def test_adventure_matches_hand_solution(name):
     t = ADV_EXPECTED[name]
     w = len(t[0])
     # bare floor: a real 0 or a monster/trap already met, as in the reader
+    from mines_helper.adventure import open_frame
+    t = ["".join(row) for row in open_frame(t)]
     truth = ["." * (w + 2)] + ["." + row.replace("0", "o") + "." for row in t] + ["." * (w + 2)]
     a, tt = analyse(rd.board), analyse(truth)
     covered = {(r, c) for r, row in enumerate(truth) for c, ch in enumerate(row) if ch in ".o"}
@@ -228,3 +230,16 @@ def test_bare_floor_is_zero_or_met_monster():
     rd = BoardReading(["o.", "o1"], None, cautious=["..", ".1"])
     a = analyse_reading(rd)
     assert rd.board == ["..", ".1"] and not a.safes and not a.mines
+
+
+def test_contradictory_numbers_are_set_aside():
+    from mines_helper.solver import drop_conflicts
+    board, dropped = drop_conflicts(["...", "131", "###"])
+    assert dropped and analyse(board) is not None
+    # Donjon 14, bottom left: numbers that no known rule explains; the rest
+    # of the view is still solved
+    from mines_helper.adventure import read_adventure
+    from mines_helper.solver import analyse_reading
+    rd = read_adventure(cv2.imread(os.path.join(ADV, "donjon14-c.jpg")))
+    a = analyse_reading(rd)
+    assert rd.conflicts and len((a.mines | a.safes) & {p for p in a.mines | a.safes if rd.visible(p)}) >= 5

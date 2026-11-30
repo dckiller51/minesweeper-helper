@@ -233,6 +233,20 @@ def looks_like_adventure(img: np.ndarray, lat: Optional[Lattice] = None) -> bool
     return dirt >= 0.15 * n or (floor >= 0.4 * n and bar_top(img) < img.shape[0])
 
 
+def open_frame(rows):
+    """Full rows of "#" (and buttons) touching the top or bottom of the view become "."
+    (hidden by the frame; a real wall row is only less informative)."""
+    rows = [list(r) for r in rows]
+    for order in (range(len(rows)), range(len(rows) - 1, -1, -1)):
+        for r in order:
+            # (the Menu / Back buttons sit on the top frame: "x")
+            if all(ch in "#x" for ch in rows[r]) and "#" in rows[r]:
+                rows[r] = ["."] * len(rows[r])
+            else:
+                break
+    return rows
+
+
 def read_adventure(img: np.ndarray) -> Optional[BoardReading]:
     lat = adventure_lattice(img)
     if lat is None:
@@ -255,6 +269,9 @@ def read_adventure(img: np.ndarray) -> Optional[BoardReading]:
     # (no "empty cell next to a covered one" check here: in Adventure the
     # bare floor often touches dirt blocks the explorer has not dug)
     dirt = {(r + 1, c + 1) for r in range(grid.rows) for c in range(grid.cols) if rows[r][c] == "."}
+    # rows of stone at the top and bottom are the window frame and the bar:
+    # the map goes on under them, so they are unknown, not walls
+    rows = open_frame(rows)
     # things on the floor are unknown to the logic: they may be traps
     rows = [["." if ch == "x" else ch for ch in row] for row in rows]
     # a bare floor tile is a real 0, or the place of a monster or trap the

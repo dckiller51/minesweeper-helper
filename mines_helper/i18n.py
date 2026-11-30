@@ -44,6 +44,7 @@ STRINGS = {
         "no_info": "Nothing can be deduced yet: open a cell first.",
         "bad_flags": "Wrong flag(s): {cells} cannot be mine(s).",
         "unsure": "{n} number(s) could not be read and were ignored.",
+        "conflicts": "{n} contradictory number(s) set aside (unknown game rule here): be careful around them.",
         "contradiction": "Inconsistent reading (a number was probably misread): nothing is shown. "
                          "Capture saved: {path}",
         "no_board_game": "No board found in the game window. Capture saved: {path}",
@@ -101,6 +102,7 @@ STRINGS = {
         "no_info": "Rien à déduire pour l'instant : ouvrez d'abord une case.",
         "bad_flags": "Drapeau(x) faux : {cells} ne peut (peuvent) pas être une mine.",
         "unsure": "{n} chiffre(s) illisible(s), ignoré(s).",
+        "conflicts": "{n} chiffre(s) incohérent(s) mis de côté (règle du jeu inconnue ici) : prudence autour.",
         "contradiction": "Lecture incohérente (un chiffre a sans doute été mal lu) : rien n'est affiché. "
                          "Capture enregistrée : {path}",
         "no_board_game": "Aucun plateau trouvé dans la fenêtre du jeu. Capture enregistrée : {path}",
@@ -159,6 +161,7 @@ STRINGS = {
         "no_info": "Aún no se puede deducir nada: abra primero una casilla.",
         "bad_flags": "Bandera(s) errónea(s): {cells} no puede(n) ser mina(s).",
         "unsure": "{n} número(s) ilegible(s), ignorado(s).",
+        "conflicts": "{n} número(s) contradictorio(s) apartado(s) (regla del juego desconocida aquí): cuidado alrededor.",
         "contradiction": "Lectura incoherente (probablemente un número mal leído): no se muestra nada. "
                          "Captura guardada: {path}",
         "no_board_game": "No se encontró ningún tablero en la ventana del juego. Captura guardada: {path}",
@@ -217,6 +220,7 @@ STRINGS = {
         "no_info": "Noch nichts ableitbar: Öffnen Sie zuerst ein Feld.",
         "bad_flags": "Falsche Flagge(n): {cells} kann/können keine Mine sein.",
         "unsure": "{n} Zahl(en) unlesbar, ignoriert.",
+        "conflicts": "{n} widersprüchliche Zahl(en) beiseitegelassen (unbekannte Spielregel hier): Vorsicht in der Nähe.",
         "contradiction": "Widersprüchliche Erkennung (eine Zahl wurde wohl falsch gelesen): nichts wird "
                          "angezeigt. Aufnahme gespeichert: {path}",
         "no_board_game": "Kein Spielfeld im Spielfenster gefunden. Aufnahme gespeichert: {path}",

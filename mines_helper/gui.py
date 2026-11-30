@@ -330,6 +330,8 @@ class App:
             lines.append(t("bad_flags", cells=", ".join(cell_name(*p) for p in sorted(res.wrong_flags))))
         if self.board.unsure:
             lines.append(t("unsure", n=len(self.board.unsure)))
+        if getattr(self.board, "conflicts", None):
+            lines.append(t("conflicts", n=len(self.board.conflicts)))
         self.summary.configure(text="\n".join(lines))
         self.set_status(lines[0])
         self._update_overlay()

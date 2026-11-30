@@ -320,13 +320,62 @@ def parse(text: str) -> List[str]:
     return rows
 
 
+def consistent(board: Sequence[str]) -> bool:
+    """Do the numbers have at least one solution? (unknown if too long: yes)"""
+    try:
+        cons = constraints(board)
+    except Contradiction:
+        return False
+    for comp, imps in _components(cons, implications(board)):
+        s = _Search(comp, 20000, time.monotonic() + 1.0, imps)
+        if s.solve({}, list(range(len(comp))) + [("c", p) for p in s.imp_of]) is None and not s.exhausted:
+            return False
+    return True
+
+
+def drop_conflicts(board: Sequence[str]) -> Tuple[List[str], List[Cell]]:
+    """Board with the numbers of each contradiction turned into "u" (no
+    constraint), and those numbers. A minimal set of numbers that cannot all
+    be right is found, all of them are set aside, until the rest agrees.
+    The other numbers keep their full value: what is deduced from them is
+    as certain as they are."""
+    board = [list(r) for r in board]
+    dropped: List[Cell] = []
+
+    def text(b, keep):
+        return ["".join(ch if not ch.isdigit() or (r, c) in keep else "u"
+                        for c, ch in enumerate(row)) for r, row in enumerate(b)]
+
+    for _ in range(20):
+        nums = {(r, c) for r, row in enumerate(board) for c, ch in enumerate(row) if ch.isdigit()}
+        if consistent(text(board, nums)):
+            break
+        core = set(nums)
+        for p in sorted(nums):
+            if not consistent(text(board, core - {p})):
+                core.discard(p)
+        if not core:
+            break
+        for r, c in core:
+            board[r][c] = "u"
+        dropped += sorted(core)
+    return ["".join(r) for r in board], dropped
+
+
 def analyse_reading(rd, trust_flags=False, **kw):
-    """analyse() of a BoardReading; a contradictory board falls back to the
-    reading's cautious version (rd.board is then replaced by it)."""
+    """analyse() of a BoardReading. A contradictory board falls back to the
+    reading's cautious version, then to setting aside the numbers that
+    contradict each other (added to rd.conflicts); rd.board is replaced."""
     try:
         return analyse(rd.board, trust_flags=trust_flags, **kw)
     except Contradiction:
         if not getattr(rd, "cautious", None):
             raise
-        rd.board, rd.cautious = rd.cautious, None
+    rd.board, rd.cautious = rd.cautious, None
+    try:
         return analyse(rd.board, trust_flags=trust_flags, **kw)
+    except Contradiction:
+        pass
+    rd.board, dropped = drop_conflicts(rd.board)
+    rd.conflicts = dropped
+    return analyse(rd.board, trust_flags=trust_flags, **kw)
