@@ -5,7 +5,7 @@ import cv2, numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tests")]
 from adventure_labels import EXPECTED          # noqa: E402
-from mines_helper.adventure import _cell_stats, _glyph, classify_cells, full_grid   # noqa: E402
+from mines_helper.adventure import _cell_stats, _glyph, adventure_lattice, classify_cells, full_grid   # noqa: E402
 from mines_helper.vision import Lattice, find_lattice   # noqa: E402
 
 K3 = np.ones((3, 3), np.uint8)
@@ -18,7 +18,7 @@ def samples(names, augment=False):
     X, y, src = [], [], []
     for name in names:
         img0 = cv2.imread(os.path.join(ROOT, "tests", "data", "adventure", name))
-        g0 = full_grid(img0, find_lattice(img0))
+        g0 = full_grid(img0, adventure_lattice(img0))
         lab = EXPECTED[name]
         assert (g0.rows, g0.cols) == (len(lab), len(lab[0])), (name, g0)
         for s in ((1.0, 0.75, 0.55) if augment else (1.0,)):

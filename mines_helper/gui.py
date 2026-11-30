@@ -18,7 +18,7 @@ from .game import IS_WINDOWS, capture_game, enable_dpi_awareness, find_game_wind
 from .i18n import (LANGUAGES, cell_name, detect_language, get_language, load_settings,
                    save_settings, set_language, t)
 from .overlay import BADFLAG, GUESS, MINE, SAFE, Overlay
-from .solver import Contradiction, analyse
+from .solver import Contradiction, analyse, analyse_reading
 from .adventure import looks_like_adventure, read_adventure
 from .vision import board_clipped, find_lattice, read_board
 
@@ -30,8 +30,7 @@ COVERED = "#9fd3f7"
 
 def read_any(img):
     """Adventure view or classic board."""
-    lat = find_lattice(img)
-    if lat is not None and looks_like_adventure(img, lat):
+    if looks_like_adventure(img):
         return read_adventure(img)
     return read_board(img)
 
@@ -267,7 +266,7 @@ class App:
         self.board, self.capture = rd, cap
         try:
             if result == "compute":
-                result = analyse(rd.board, trust_flags=bool(self.trust_flags.get()))
+                result = analyse_reading(rd, trust_flags=bool(self.trust_flags.get()))
             if result is None:
                 raise Contradiction("inconsistent")
             self.result = result
@@ -401,7 +400,7 @@ class App:
                 self.events.put(("error", t("clipped")))
                 return
             try:
-                res = analyse(rd.board, trust_flags=bool(self.trust_flags.get()))
+                res = analyse_reading(rd, trust_flags=bool(self.trust_flags.get()))
             except Contradiction:
                 res = None
             self.events.put(("board", (rd, cap, res)))

@@ -18,7 +18,7 @@ from typing import Optional, Tuple
 import cv2
 import numpy as np
 
-from .vision import BoardReading, Lattice, find_lattice
+from .vision import BoardReading, Lattice, _autocorr, _edge_profile, _fundamental, find_lattice
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GLYPH = 14
@@ -147,9 +147,73 @@ def reader() -> DigitReader:
     return _READER
 
 
+def _orange(hsv: np.ndarray) -> np.ndarray:
+    return ((hsv[..., 0] >= 5) & (hsv[..., 0] <= 24) & (hsv[..., 1] > 120) & (hsv[..., 2] > 170))
+
+
+def _axis_fit(prof: np.ndarray, p: float) -> Tuple[float, float]:
+    """(offset, pitch) of the lines of one axis: the phase where the edges
+    line up best, then a fit on the strongest lines found near it."""
+    sm = cv2.GaussianBlur(prof.reshape(1, -1).astype(np.float32), (0, 0),
+                          sigmaX=max(1.0, p / 12)).ravel()
+    n = int(len(sm) // p) + 1
+    o = float(np.argmax([sum(sm[int(o + k * p)] for k in range(n) if int(o + k * p) < len(sm))
+                         for o in range(int(p))]))
+    for _ in range(3):
+        ks, xs, ws = [], [], []
+        for k in range(-1, int((len(sm) - o) // p) + 2):
+            c = o + k * p
+            i0, i1 = int(c - 0.15 * p), int(c + 0.15 * p) + 1
+            if i0 < 0 or i1 > len(sm):
+                continue
+            i = i0 + int(np.argmax(sm[i0:i1]))
+            if i in (i0, i1 - 1):
+                continue
+            ks.append(k); xs.append(i); ws.append(sm[i])
+        if len(ks) < 3:
+            break
+        keep = np.array(ws) >= np.median(ws)
+        if keep.sum() < 3:
+            break
+        pp, oo = np.polyfit(np.array(ks)[keep], np.array(xs)[keep], 1)
+        if not 0.9 < pp / p < 1.1:
+            break
+        p, o = float(pp), float(oo % pp)
+    return o, p
+
+
+def adventure_lattice(img: np.ndarray) -> Optional[Lattice]:
+    """Lattice of an Adventure view. The usual finder is the most precise,
+    but a view of mostly bare floor has almost no cell edges and many "1"s
+    whose strokes look like edges: there the pitch comes from the view with
+    the numbers masked out, the cells being square."""
+    h, w = img.shape[:2]
+    k = min(1.0, 1700.0 / max(h, w))
+    small = img if k == 1.0 else cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+    hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
+    mask = cv2.dilate(_orange(hsv).astype(np.uint8), np.ones((7, 7), np.uint8))
+    g = cv2.inpaint(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY), mask, 3, cv2.INPAINT_TELEA).astype(np.float32)
+    px, py = _edge_profile(g, 0, 1.0), _edge_profile(g, 1, 1.0)
+    ax, ay = _autocorr(px), _autocorr(py)
+    n = min(len(ax), len(ay))
+    f = _fundamental(ax[:n] + ay[:n], hi=400)
+    lat = find_lattice(img)
+    # a view shows about 8 to 30 cells across
+    if f is None or not max(h, w) * k / 30 <= f <= max(h, w) * k / 6:
+        return lat
+    if lat is not None and abs(lat.px * k - f) < 0.05 * f and abs(lat.py * k - f) < 0.05 * f:
+        return lat
+    s = f / 25
+    ox, ppx = _axis_fit(_edge_profile(g, 0, s), f)
+    oy, ppy = _axis_fit(_edge_profile(g, 1, s), f)
+    return Lattice((ox + 0.5) / k - 0.5, (oy + 0.5) / k - 0.5, ppx / k, ppy / k,
+                   int((small.shape[1] - ox) // ppx), int((small.shape[0] - oy) // ppy))
+
+
 def looks_like_adventure(img: np.ndarray, lat: Optional[Lattice] = None) -> bool:
-    """Dirt blocks and dark floor make most of the view."""
-    lat = lat or find_lattice(img)
+    """Dirt blocks and dark floor make most of the view, with the stone
+    frame and the bottom bar (late in a level, little dirt is left)."""
+    lat = lat or adventure_lattice(img)
     if lat is None:
         return False
     grid = full_grid(img, lat)
@@ -164,11 +228,13 @@ def looks_like_adventure(img: np.ndarray, lat: Optional[Lattice] = None) -> bool
             elif med[2] >= 145 and med[0] > 60 and med[1] >= 132:
                 dirt += 1
     n = grid.rows * grid.cols
-    return dirt >= 0.15 * n and dirt + floor >= 0.5 * n
+    if dirt + floor < 0.5 * n:
+        return False
+    return dirt >= 0.15 * n or (floor >= 0.4 * n and bar_top(img) < img.shape[0])
 
 
 def read_adventure(img: np.ndarray) -> Optional[BoardReading]:
-    lat = find_lattice(img)
+    lat = adventure_lattice(img)
     if lat is None:
         return None
     grid = full_grid(img, lat)
@@ -191,10 +257,15 @@ def read_adventure(img: np.ndarray) -> Optional[BoardReading]:
     dirt = {(r + 1, c + 1) for r in range(grid.rows) for c in range(grid.cols) if rows[r][c] in ".0"}
     # things on the floor are unknown to the logic: they may be traps
     rows = [["." if ch == "x" else ch for ch in row] for row in rows]
-    # a dark floor tile without a number is not a zero: the explorer has not
-    # lit it yet and a monster can hide there (Donjon 14), so it is unknown
-    rows = [["." if ch == "0" else ch for ch in row] for row in rows]
+    # a bare floor tile holds no monster: revealed, no clue ("u"). Rarely
+    # the numbers still count something there (Donjon 14: a monster the
+    # explorer met?); the board is then contradictory and the cautious one,
+    # with bare floor unknown, is used instead
+    def pad(rr):
+        return ["." * (grid.cols + 2)] + ["." + "".join(row) + "." for row in rr] + ["." * (grid.cols + 2)]
+    cautious = pad([["." if ch == "0" else ch for ch in row] for row in rows])
+    rows = [["u" if ch == "0" else ch for ch in row] for row in rows]
     # the map continues outside the view: ring of covered cells
-    padded = ["." * (grid.cols + 2)] + ["." + "".join(row) + "." for row in rows] + ["." * (grid.cols + 2)]
     plat = Lattice(grid.x0 - grid.px, grid.y0 - grid.py, grid.px, grid.py, grid.cols + 2, grid.rows + 2)
-    return BoardReading(padded, plat, unsure, margin=1, adventure=True, markable=dirt)
+    return BoardReading(pad(rows), plat, unsure, margin=1, adventure=True, markable=dirt,
+                        cautious=cautious)

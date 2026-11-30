@@ -323,6 +323,7 @@ class BoardReading:
     margin: int = 0        # rings of off-screen cells added around the view (Adventure)
     adventure: bool = False
     markable: Optional[set] = None   # cells worth a mark (Adventure: dirt blocks only)
+    cautious: Optional[List[str]] = None   # board to use if this one is contradictory
 
     def visible(self, p: Cell) -> bool:
         m = self.margin

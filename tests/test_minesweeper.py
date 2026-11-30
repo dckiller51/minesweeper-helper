@@ -150,7 +150,7 @@ def test_challenge_hole_is_read_whole():
 ADV = os.path.join(DATA, "adventure")
 
 
-@pytest.mark.parametrize("name", ["donjon1-a.png", "donjon2-start.jpg", "donjon2-b.jpg", "donjon2-native.png", "donjon14.jpg"])
+@pytest.mark.parametrize("name", ["donjon1-a.png", "donjon2-start.jpg", "donjon2-b.jpg", "donjon2-native.png", "donjon14.jpg", "donjon14-late.jpg"])
 def test_adventure_matches_hand_solution(name):
     from adventure_labels import EXPECTED as ADV_EXPECTED
     from mines_helper.adventure import looks_like_adventure, read_adventure
@@ -159,10 +159,18 @@ def test_adventure_matches_hand_solution(name):
     rd = read_adventure(img)
     t = ADV_EXPECTED[name]
     w = len(t[0])
-    # dark floor without a number is unknown (a monster can hide there)
-    t = [row.replace("0", ".") for row in t]
-    truth = ["." * (w + 2)] + ["." + row + "." for row in t] + ["." * (w + 2)]
-    a, tt = analyse(rd.board), analyse(truth)
+    # bare floor holds no monster, unless the numbers say otherwise: then
+    # it is unknown (Donjon 14), the same rule as the reader
+    def pad(rows):
+        return ["." * (w + 2)] + ["." + row + "." for row in rows] + ["." * (w + 2)]
+    try:
+        truth = pad([row.replace("0", "u") for row in t])
+        tt = analyse(truth)
+    except Contradiction:
+        truth = pad([row.replace("0", ".") for row in t])
+        tt = analyse(truth)
+    from mines_helper.solver import analyse_reading
+    a = analyse_reading(rd)
     covered = {(r, c) for r, row in enumerate(truth) for c, ch in enumerate(row) if ch == "."}
     assert not ((a.mines - tt.mines) | (a.safes - tt.safes)) & covered
     # never a wrong mark; things on the floor (explorer, trap) stay unknown,
@@ -209,6 +217,7 @@ def test_big_open_board_is_fast():
 def test_adventure_native_capture_uses_real_cells():
     """4K capture of the game window: the wall bricks (two per cell) must
     not make the reader pick a half-cell grid."""
+    from mines_helper.adventure import adventure_lattice
     img = cv2.imread(os.path.join(ADV, "donjon2-native.png"))
-    lat = find_lattice(img)
+    lat = adventure_lattice(img)
     assert 150 < lat.px < 165 and 150 < lat.py < 165

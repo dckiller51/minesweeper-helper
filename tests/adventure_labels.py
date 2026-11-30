@@ -1,8 +1,7 @@
 """Expected cells of the Adventure captures in tests/data/adventure, on the
 full grid that covers the capture (first full cell at the lattice phase).
 
-    .  dirt block (covered)          0  dark floor, no number (unknown:
-                                        a monster can hide there)
+    .  dirt block (covered)          0  bare floor, no number
     1-8  number on the floor         #  wall, rock, outer frame, bottom bar
     u  item or character on floor    *  visible trap (spikes)
 """
@@ -62,6 +61,20 @@ DONJON14 = """
 ############
 """
 
+DONJON14_LATE = """
+###########
+11002....10
+.1002.3211.
+11u0111000.
+00#######00
+000#0000#00
+000#0000#00
+10000000#00
+10000000#00
+10000000#00
+###########
+"""
+
 
 def grid(text):
     rows = [r.replace(" ", "") for r in text.strip().splitlines()]
@@ -75,4 +88,5 @@ EXPECTED = {
     "donjon2-b.jpg": grid(DONJON2_B),
     "donjon2-native.png": grid(DONJON2_B),      # same position, native 4K capture
     "donjon14.jpg": grid(DONJON14),
+    "donjon14-late.jpg": grid(DONJON14_LATE),   # late in the level: mostly bare floor
 }

@@ -259,3 +259,15 @@ def parse(text: str) -> List[str]:
     if len({len(r) for r in rows}) != 1:
         raise ValueError("rows of different lengths")
     return rows
+
+
+def analyse_reading(rd, trust_flags=False, **kw):
+    """analyse() of a BoardReading; a contradictory board falls back to the
+    reading's cautious version (rd.board is then replaced by it)."""
+    try:
+        return analyse(rd.board, trust_flags=trust_flags, **kw)
+    except Contradiction:
+        if not getattr(rd, "cautious", None):
+            raise
+        rd.board, rd.cautious = rd.cautious, None
+        return analyse(rd.board, trust_flags=trust_flags, **kw)
