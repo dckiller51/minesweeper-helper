@@ -76,6 +76,20 @@ DONJON14_LATE = """
 ###########
 """
 
+DONJON1_B = """
+122*.101.....
+.2*321012....
+12110001.....
+0#####12.311.
+0#.....2.2000
+0#....2111000
+0#....1000###
+0#....2111000
+1#....u1.2101
+.#........101
+#############
+"""
+
 
 def grid(text):
     rows = [r.replace(" ", "") for r in text.strip().splitlines()]
@@ -89,5 +103,6 @@ EXPECTED = {
     "donjon2-b.jpg": grid(DONJON2_B),
     "donjon2-native.png": grid(DONJON2_B),      # same position, native 4K capture
     "donjon14.jpg": grid(DONJON14),
+    "donjon1-b.jpg": grid(DONJON1_B),           # visible traps, cells of 85 px
     "donjon14-late.jpg": grid(DONJON14_LATE),   # late in the level: mostly bare floor
 }

@@ -150,7 +150,7 @@ def test_challenge_hole_is_read_whole():
 ADV = os.path.join(DATA, "adventure")
 
 
-@pytest.mark.parametrize("name", ["donjon1-a.png", "donjon2-start.jpg", "donjon2-b.jpg", "donjon2-native.png", "donjon14.jpg", "donjon14-late.jpg"])
+@pytest.mark.parametrize("name", ["donjon1-a.png", "donjon2-start.jpg", "donjon2-b.jpg", "donjon2-native.png", "donjon14.jpg", "donjon14-late.jpg", "donjon1-b.jpg"])
 def test_adventure_matches_hand_solution(name):
     from adventure_labels import EXPECTED as ADV_EXPECTED
     from mines_helper.adventure import looks_like_adventure, read_adventure

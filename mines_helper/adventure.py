@@ -201,7 +201,9 @@ def adventure_lattice(img: np.ndarray) -> Optional[Lattice]:
     # a view shows about 8 to 30 cells across
     if f is None or not max(h, w) * k / 30 <= f <= max(h, w) * k / 6:
         return lat
-    if lat is not None and abs(lat.px * k - f) < 0.05 * f and abs(lat.py * k - f) < 0.05 * f:
+    # Adventure cells are square: a lattice that is not is a misfit
+    if (lat is not None and abs(lat.px * k - f) < 0.04 * f and abs(lat.py * k - f) < 0.04 * f
+            and abs(lat.px - lat.py) < 0.015 * f / k):
         return lat
     s = f / 25
     ox, ppx = _axis_fit(_edge_profile(g, 0, s), f)
