@@ -22,7 +22,7 @@ jobs:
       - name: Test
         run: python -m pytest tests -q
       - name: Build exe
-        run: pyinstaller --noconfirm --clean --onefile --windowed --name MinesweeperHelper --icon assets/mines.ico --add-data "mines_helper/glyphs.npz;mines_helper" --add-data "assets/mines.ico;assets" --collect-submodules mines_helper MinesweeperHelper.pyw
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name MinesweeperHelper --icon assets/mines.ico --add-data "mines_helper/glyphs.npz;mines_helper" --add-data "mines_helper/adventure.npz;mines_helper" --add-data "assets/mines.ico;assets" --collect-submodules mines_helper MinesweeperHelper.pyw
       - uses: actions/upload-artifact@v4
         with:
           name: MinesweeperHelper

@@ -15,6 +15,7 @@ LANGUAGES = {"fr": "Français", "en": "English", "es": "Español", "de": "Deutsc
 
 STRINGS = {
     "en": {
+        "adventure": "Adventure view: the answer covers the visible part of the map.",
         "hunt": "Detonation challenge: I must find the mines",
         "no_mine": "No certain mine: the most likely is {cell} ({p} %).",
         "clipped": "The game shows only part of the board: enlarge or maximise the Minesweeper "
@@ -65,6 +66,7 @@ STRINGS = {
         "error": "Error: {e}",
     },
     "fr": {
+        "adventure": "Vue Aventure : la réponse porte sur la partie visible de la carte.",
         "hunt": "Défi Détonation : je dois trouver les mines",
         "no_mine": "Aucune mine certaine : la plus probable est {cell} ({p} %).",
         "clipped": "Le jeu n'affiche qu'une partie du plateau : agrandissez la fenêtre de Minesweeper "
@@ -116,6 +118,7 @@ STRINGS = {
         "error": "Erreur : {e}",
     },
     "es": {
+        "adventure": "Vista Aventura: la respuesta cubre la parte visible del mapa.",
         "hunt": "Desafío Detonación: debo encontrar las minas",
         "no_mine": "Ninguna mina segura: la más probable es {cell} ({p} %).",
         "clipped": "El juego solo muestra parte del tablero: agrande o maximice la ventana de "
@@ -167,6 +170,7 @@ STRINGS = {
         "error": "Error: {e}",
     },
     "de": {
+        "adventure": "Abenteuer-Ansicht: die Antwort gilt für den sichtbaren Teil der Karte.",
         "hunt": "Detonations-Herausforderung: Ich muss die Minen finden",
         "no_mine": "Keine sichere Mine: am wahrscheinlichsten ist {cell} ({p} %).",
         "clipped": "Das Spiel zeigt nur einen Teil des Spielfelds: Vergrößern oder maximieren Sie das "

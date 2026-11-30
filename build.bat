@@ -8,7 +8,7 @@ call .venv\Scripts\activate.bat || goto :error
 python -m pip install --upgrade pip || goto :error
 python -m pip install -r requirements.txt pyinstaller || goto :error
 pyinstaller --noconfirm --clean --onefile --windowed --name MinesweeperHelper ^
-  --icon assets\mines.ico --add-data "mines_helper\glyphs.npz;mines_helper" ^
+  --icon assets\mines.ico --add-data "mines_helper\glyphs.npz;mines_helper" --add-data "mines_helper\adventure.npz;mines_helper" ^
   --add-data "assets\mines.ico;assets" --collect-submodules mines_helper MinesweeperHelper.pyw || goto :error
 echo.
 echo  OK : dist\MinesweeperHelper.exe

@@ -28,6 +28,7 @@ réponse.
 | Thèmes Défaut, Jardin et Rétro | ✅ |
 | Toutes tailles d'écran, mise à l'échelle 100 % à 250 % | ✅ |
 | Drapeaux mal placés | ✅ signalés |
+| Aventure (donjons) | 🧪 nouveau : marques sur les blocs de terre de la partie visible de la carte |
 
 L'application existe en **français, anglais, espagnol et allemand**.
 
@@ -53,6 +54,11 @@ Options :
   signalé.
 - **Défi Détonation** : quand aucune mine n'est certaine, la mine la plus
   probable est proposée (au lieu de la case la moins risquée).
+- **Aventure** : détectée automatiquement. Seule la partie visible de la carte
+  est utilisée ; la carte continue hors de la fenêtre, donc les chiffres au
+  bord de l'écran sont traités avec prudence. Les objets, l'explorateur et les
+  pièges visibles ne sont jamais marqués. Les chiffres pas encore appris (3 et
+  plus) sont ignorés jusqu'à l'ajout de captures.
 - **Ouvrir une image… / Coller une image** : analyse une capture
   (Windows + Maj + S, puis « Coller une image »).
 

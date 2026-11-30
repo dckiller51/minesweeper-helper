@@ -19,12 +19,21 @@ from .i18n import (LANGUAGES, cell_name, detect_language, get_language, load_set
                    save_settings, set_language, t)
 from .overlay import BADFLAG, GUESS, MINE, SAFE, Overlay
 from .solver import Contradiction, analyse
-from .vision import board_clipped, read_board
+from .adventure import looks_like_adventure, read_adventure
+from .vision import board_clipped, find_lattice, read_board
 
 ACCENT = "#0a5bd3"
 KOFI_RED = "#FF5E5B"
 KOFI_RED_DARK = "#e04845"
 COVERED = "#9fd3f7"
+
+
+def read_any(img):
+    """Adventure view or classic board."""
+    lat = find_lattice(img)
+    if lat is not None and looks_like_adventure(img, lat):
+        return read_adventure(img)
+    return read_board(img)
 
 
 def save_debug(image, name="MinesweeperHelper-capture.png") -> str:
@@ -176,7 +185,8 @@ class App:
         cv.delete("all")
         if not self.board:
             return
-        b = self.board.board
+        m = self.board.margin
+        b = [row[m:len(row) - m] for row in self.board.board[m:len(self.board.board) - m]]
         rows, cols = len(b), len(b[0])
         W, H = max(cv.winfo_width(), 100), max(cv.winfo_height(), 100)
         s = max(8, min(40, int(min((W - 8) / cols, (H - 8) / rows))))
@@ -206,7 +216,9 @@ class App:
                 elif ch == "*":
                     cv.create_rectangle(x + 1, y + 1, x + s - 1, y + s - 1, fill="#222", outline="")
                     cv.create_text(x + s / 2, y + s / 2, text="✹", font=f, fill="#4fc3f7")
-                p = (r, c)
+                p = (r + m, c + m)
+                if not self.board.visible(p):
+                    continue
                 rad = s * 0.34
                 cx, cy = x + s / 2, y + s / 2
                 if p in mines and ch != "F":
@@ -227,22 +239,24 @@ class App:
         in the Detonation challenge, when no mine is certain, the most likely
         mine."""
         res = self.result
-        if not res:
+        if not res or not self.board:
             return None
+        vis = self.board.visible
         if self.hunt.get():
             if res.mines:
                 return None
-            cand = {p: r for p, r in res.risk.items() if p not in res.safes}
+            cand = {p: r for p, r in res.risk.items() if p not in res.safes and vis(p)}
             if not cand:
                 return None
             g = max(cand, key=cand.get)
             return g, cand[g]
-        if res.safes:
+        if any(vis(p) for p in res.safes):
             return None
-        g = res.best_guess()
-        if g is None:
+        cand = {p: r for p, r in res.risk.items() if p not in res.mines and vis(p)}
+        if not cand:
             return None
-        return g, res.risk[g]
+        g = min(cand, key=cand.get)
+        return g, cand[g]
 
     # ----------------------------------------------------------- analysis
     def _reanalyse(self):
@@ -262,7 +276,10 @@ class App:
             self._draw()
             return
         if not quiet:
-            self.log(t("board_read", cols=len(rd.board[0]), rows=len(rd.board)))
+            if rd.adventure:
+                self.log(t("adventure"))
+            else:
+                self.log(t("board_read", cols=len(rd.board[0]), rows=len(rd.board)))
         self._show_result()
 
     def _show_result(self):
@@ -270,14 +287,17 @@ class App:
         res = self.result
         if not res or not self.board:
             return
-        lines = [t("summary", m=len(res.mines), s=len(res.safes))]
+        vis = self.board.visible
+        n_mines = sum(1 for p in res.mines if vis(p))
+        n_safes = sum(1 for p in res.safes if vis(p))
+        lines = [t("summary", m=n_mines, s=n_safes)]
         g = self._guess()
-        if self.hunt.get() and not res.mines:
+        if self.hunt.get() and not n_mines:
             if g:
                 lines.append(t("no_mine", cell=cell_name(*g[0]), p=int(round(100 * g[1]))))
             else:
                 lines.append(t("no_info"))
-        elif not self.hunt.get() and not res.safes:
+        elif not self.hunt.get() and not n_safes:
             if g:
                 lines.append(t("no_safe", cell=cell_name(*g[0]), p=int(round(100 * g[1]))))
             else:
@@ -289,7 +309,7 @@ class App:
         self.summary.configure(text="\n".join(lines))
         self.set_status(lines[0])
         self._update_overlay()
-        if (res.mines or res.safes) and not self._thanked:
+        if (n_mines or n_safes) and not self._thanked:
             self._thanked = True
             self.log(t("thanks"))
 
@@ -310,6 +330,8 @@ class App:
         def pts(cells):
             out = []
             for (r, c) in cells:
+                if not rd.visible((r, c)):
+                    continue
                 x, y = cap.to_screen(*lat.centre(r, c))
                 out.append((x + dx, y + dy))
             return out
@@ -361,11 +383,11 @@ class App:
             if cap is None:
                 self.events.put(("error", t("game_missing")))
                 return
-            rd = read_board(cap.image)
+            rd = read_any(cap.image)
             if rd is None:
                 self.events.put(("error", t("no_board_game", path=save_debug(cap.image))))
                 return
-            if board_clipped(cap.image, rd.lattice):
+            if not rd.adventure and board_clipped(cap.image, rd.lattice):
                 self.events.put(("error", t("clipped")))
                 return
             self.events.put(("board", (rd, cap)))
@@ -458,7 +480,7 @@ class App:
         if img is None:
             self.set_status(t("img_bad"), error=True)
             return
-        rd = read_board(img)
+        rd = read_any(img)
         if rd is None:
             self.set_status(t("img_nogrid"), error=True)
             return

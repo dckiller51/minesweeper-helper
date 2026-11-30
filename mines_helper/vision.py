@@ -133,9 +133,24 @@ def _lattice_for(g, pitch) -> Optional[Lattice]:
 
 
 def find_lattice(img: np.ndarray) -> Optional[Lattice]:
-    """The board's lattice. Several candidate pitches are tried (each axis's
-    period, their common period and its divisors); the one giving the
-    largest square-celled board wins."""
+    """The board's lattice. Large captures (4K screens) are searched on a
+    reduced copy: fine textures then stop competing with the cells."""
+    h, w = img.shape[:2]
+    k = 1700.0 / max(h, w)
+    if k < 0.9:
+        small = cv2.resize(img, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+        lat = _find_lattice(small)
+        if lat is None:
+            return None
+        return Lattice((lat.x0 + 0.5) / k - 0.5, (lat.y0 + 0.5) / k - 0.5, lat.px / k, lat.py / k,
+                       lat.cols, lat.rows)
+    return _find_lattice(img)
+
+
+def _find_lattice(img: np.ndarray) -> Optional[Lattice]:
+    """Several candidate pitches are tried (each axis's period, their common
+    period and its divisors); the one giving the largest square-celled board
+    wins."""
     g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
     px, py = _edge_profile(g, 0, 1.0), _edge_profile(g, 1, 1.0)
     ax, ay = _autocorr(px), _autocorr(py)
@@ -266,6 +281,14 @@ class BoardReading:
     lattice: Lattice
     unsure: List[Cell] = field(default_factory=list)   # digits read with low confidence
     theme_bases: Dict[str, list] = field(default_factory=dict)
+    margin: int = 0        # rings of off-screen cells added around the view (Adventure)
+    adventure: bool = False
+    markable: Optional[set] = None   # cells worth a mark (Adventure: dirt blocks only)
+
+    def visible(self, p: Cell) -> bool:
+        m = self.margin
+        inside = m <= p[0] < len(self.board) - m and m <= p[1] < len(self.board[0]) - m
+        return inside and (self.markable is None or p in self.markable)
 
 
 def _background(lab, lat: Lattice):

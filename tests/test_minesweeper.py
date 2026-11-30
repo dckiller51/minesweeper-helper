@@ -143,3 +143,32 @@ def test_challenge_hole_is_read_whole():
         rd = read_board(cv2.imread(os.path.join(DATA, name + ".jpg")))
         hole = [rd.board[r][c] for r in range(6, 10) for c in range(6, 10)]
         assert hole == ["#"] * 16, name
+
+
+# ------------------------------------------------------------- adventure
+
+ADV = os.path.join(DATA, "adventure")
+
+
+@pytest.mark.parametrize("name", ["donjon1-a.png", "donjon2-start.jpg"])
+def test_adventure_matches_hand_solution(name):
+    from adventure_labels import EXPECTED as ADV_EXPECTED
+    from mines_helper.adventure import looks_like_adventure, read_adventure
+    img = cv2.imread(os.path.join(ADV, name))
+    assert looks_like_adventure(img)
+    rd = read_adventure(img)
+    t = ADV_EXPECTED[name]
+    w = len(t[0])
+    truth = ["." * (w + 2)] + ["." + row + "." for row in t] + ["." * (w + 2)]
+    a, tt = analyse(rd.board), analyse(truth)
+    covered = {(r, c) for r, row in enumerate(truth) for c, ch in enumerate(row) if ch == "."}
+    assert not ((a.mines - tt.mines) | (a.safes - tt.safes)) & covered
+    inside = {p for p in covered if rd.visible(p)}
+    assert a.mines & inside == tt.mines & inside
+    assert a.safes & inside == tt.safes & inside
+
+
+@pytest.mark.parametrize("path", FILES, ids=[os.path.basename(f) for f in FILES])
+def test_classic_boards_are_not_adventure(path):
+    from mines_helper.adventure import looks_like_adventure
+    assert not looks_like_adventure(cv2.imread(path))

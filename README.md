@@ -27,6 +27,7 @@ board.
 | Default, Garden and Retro themes | ✅ |
 | Any screen size, 100 % to 250 % scaling | ✅ |
 | Wrong flags | ✅ flagged |
+| Adventure (dungeons) | 🧪 new: marks on the dirt blocks of the visible part of the map |
 
 The app is available in **English, French, Spanish and German**.
 
@@ -50,6 +51,11 @@ Options:
   a flag that cannot be a mine is shown.
 - **Detonation challenge**: when no mine is certain, the most likely mine is
   suggested (instead of the least risky cell).
+- **Adventure**: detected automatically. Only the visible part of the map is
+  used; the map goes on outside the window, so numbers at the edge of the
+  screen are handled with care. Items, the explorer and visible traps are
+  never marked. Numbers not seen yet in training (3 and more) are ignored
+  until captures of them are added.
 - **Open an image… / Paste an image**: analyses a screenshot
   (Windows + Shift + S, then "Paste an image").
 
