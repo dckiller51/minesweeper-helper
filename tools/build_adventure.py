@@ -37,5 +37,9 @@ def radius(X, y):
 
 if __name__ == "__main__":
     X, y, _ = samples(sorted(EXPECTED))
-    np.savez_compressed(os.path.join(ROOT, "mines_helper", "adventure.npz"), X=X, y=y, radius=radius(X, y))
+    # acceptance distance: real digits of a capture never seen in training
+    # were all within 1.25 of a training sample (leave-one-capture-out); the
+    # explorer's torch was at 4.4
+    np.savez_compressed(os.path.join(ROOT, "mines_helper", "adventure.npz"), X=X, y=y,
+                        radius=radius(X, y), accept=1.4)
     print(len(y), "numbers", {k: int((y == k).sum()) for k in sorted(set(y))}, "radius", round(radius(X, y), 3))

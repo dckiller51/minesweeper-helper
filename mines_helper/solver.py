@@ -19,6 +19,7 @@ the answer less complete, never wrong.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
@@ -78,7 +79,8 @@ def constraints(board: Sequence[str], trust_flags: bool = False):
 class _Search:
     """DPLL over "exactly k of these cells" constraints."""
 
-    def __init__(self, cons, budget):
+    def __init__(self, cons, budget, deadline=None):
+        self.deadline = deadline
         self.cons = cons
         self.by_cell: Dict[Cell, List[int]] = {}
         for i, (u, _) in enumerate(cons):
@@ -105,7 +107,7 @@ class _Search:
     def solve(self, a: Dict[Cell, int], start: List[int]) -> Optional[Dict[Cell, int]]:
         """One full assignment extending `a`, or None."""
         self.budget -= 1
-        if self.budget < 0:
+        if self.budget < 0 or (self.deadline and self.budget % 256 == 0 and time.monotonic() > self.deadline):
             self.exhausted = True
             return None
         a = dict(a)
@@ -151,7 +153,7 @@ def _components(cons):
     return [[cons[i] for i in idx] for idx in groups.values()]
 
 
-def _count_solutions(cons, limit=200000):
+def _count_solutions(cons, limit=100000, deadline=None):
     """Exact per-cell mine counts over all solutions (small components)."""
     cells = sorted({p for u, _ in cons for p in u}, key=lambda p: -sum(p in u for u, _ in cons))
     by_cell = {p: [i for i, (u, _) in enumerate(cons) if p in u] for p in cells}
@@ -164,7 +166,7 @@ def _count_solutions(cons, limit=200000):
 
     def rec(k):
         nodes[0] += 1
-        if nodes[0] > limit:
+        if nodes[0] > limit or (deadline and nodes[0] % 512 == 0 and time.monotonic() > deadline):
             raise TimeoutError
         if k == len(cells):
             total[0] += 1
@@ -195,12 +197,16 @@ def _count_solutions(cons, limit=200000):
     return total[0], counts
 
 
-def analyse(board: Sequence[str], trust_flags: bool = False, budget: int = 20000) -> Analysis:
-    """Certain mines, certain safe cells and frontier risks of a board."""
+def analyse(board: Sequence[str], trust_flags: bool = False, budget: int = 20000,
+            time_limit: float = 4.0) -> Analysis:
+    """Certain mines, certain safe cells and frontier risks of a board.
+    Past time_limit seconds the search stops: what is reported stays
+    certain, only less complete (Analysis.complete is then False)."""
     res = Analysis()
+    deadline = time.monotonic() + time_limit if time_limit else None
     cons = constraints(board, trust_flags)
     for comp in _components(cons):
-        s = _Search(comp, budget)
+        s = _Search(comp, budget, deadline)
         first = s.solve({}, list(range(len(comp))))
         if first is None:
             if s.exhausted:
@@ -217,6 +223,8 @@ def analyse(board: Sequence[str], trust_flags: bool = False, budget: int = 20000
                 for q, v in sol.items():
                     seen.setdefault(q, set()).add(v)
             elif s.exhausted:
+                # not proven either way: the cell must NOT be reported certain
+                seen[p] = {0, 1}
                 res.complete = False
                 s.exhausted, s.budget = False, budget
         for p, vals in seen.items():
@@ -228,7 +236,9 @@ def analyse(board: Sequence[str], trust_flags: bool = False, budget: int = 20000
         undecided = [p for p, v in seen.items() if len(v) == 2]
         if undecided:
             try:
-                total, counts = _count_solutions(comp)
+                if len({p for u, _ in comp for p in u}) > 60:
+                    raise TimeoutError
+                total, counts = _count_solutions(comp, deadline=deadline)
                 for p in undecided:
                     res.risk[p] = counts[p] / total
             except TimeoutError:

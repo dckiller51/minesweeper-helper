@@ -113,10 +113,11 @@ class DigitReader:
     def __init__(self, path=os.path.join(HERE, "adventure.npz")):
         self.X = np.zeros((0, GLYPH * GLYPH + 2), np.float32)
         self.y = np.array([], dtype="<U1")
-        self.radius = 1.0
+        self.accept = 1.4
         if os.path.exists(path):
             d = np.load(path)
-            self.X, self.y, self.radius = d["X"], d["y"], float(d["radius"])
+            self.X, self.y = d["X"], d["y"]
+            self.accept = float(d["accept"]) if "accept" in d else 1.4
 
     def predict(self, f) -> Tuple[str, bool]:
         """(digit, sure)."""
@@ -126,7 +127,7 @@ class DigitReader:
         idx = np.argsort(d)[:3]
         labels = list(self.y[idx])
         best = max(set(labels), key=labels.count)
-        sure = labels.count(best) == len(labels) and d[idx[0]] <= 1.5 * self.radius
+        sure = labels.count(best) == len(labels) and d[idx[0]] <= self.accept
         return best, sure
 
 

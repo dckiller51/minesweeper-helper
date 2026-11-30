@@ -263,10 +263,14 @@ class App:
         if self.board:
             self._analyse_board(self.board, self.capture, quiet=True)
 
-    def _analyse_board(self, rd, cap, quiet=False):
+    def _analyse_board(self, rd, cap, quiet=False, result="compute"):
         self.board, self.capture = rd, cap
         try:
-            self.result = analyse(rd.board, trust_flags=bool(self.trust_flags.get()))
+            if result == "compute":
+                result = analyse(rd.board, trust_flags=bool(self.trust_flags.get()))
+            if result is None:
+                raise Contradiction("inconsistent")
+            self.result = result
         except Contradiction:
             self.result = None
             self.overlay.hide()
@@ -365,6 +369,7 @@ class App:
 
     def _start_reading(self, activate):
         self.busy = True
+        self._started = time.monotonic()
         # never read our own marks nor our own window when it overlaps the game
         self.overlay.hide()
         self._set_invisible(True)
@@ -387,10 +392,19 @@ class App:
             if rd is None:
                 self.events.put(("error", t("no_board_game", path=save_debug(cap.image))))
                 return
+            if rd.adventure and (rd.lattice.cols > 30 or rd.lattice.rows > 24):
+                # an Adventure window shows about 12 x 9 cells: a much finer
+                # grid is a misreading (e.g. a picture taken while scrolling)
+                self.events.put(("error", t("no_board_game", path=save_debug(cap.image))))
+                return
             if not rd.adventure and board_clipped(cap.image, rd.lattice):
                 self.events.put(("error", t("clipped")))
                 return
-            self.events.put(("board", (rd, cap)))
+            try:
+                res = analyse(rd.board, trust_flags=bool(self.trust_flags.get()))
+            except Contradiction:
+                res = None
+            self.events.put(("board", (rd, cap, res)))
         except Exception as e:
             self.events.put(("error", t("error", e=f"{e.__class__.__name__} {e}")))
 
@@ -401,7 +415,8 @@ class App:
                 self.busy = False
                 self._set_invisible(False)
                 if kind == "board":
-                    self._analyse_board(*payload, quiet=self.live.get())
+                    rd, cap, res = payload
+                    self._analyse_board(rd, cap, quiet=self.live.get(), result=res)
                 elif kind == "error":
                     self.log(payload)
                     self.set_status(payload, error=True)
@@ -425,6 +440,10 @@ class App:
     def _watch(self):
         """Live mode: re-read the board a moment after each click in the game;
         keep the overlay on the game window when it moves or hides."""
+        if self.busy and time.monotonic() - getattr(self, "_started", time.monotonic()) > 20:
+            self.busy = False                   # a reading that never ends must not block the app
+            self._set_invisible(False)
+            self.log(t("timeout"))
         try:
             if IS_WINDOWS:
                 import ctypes

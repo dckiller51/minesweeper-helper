@@ -33,6 +33,20 @@ DONJON2_START = """
 ############
 """
 
+DONJON2_B = """
+###########
+#012*2.....
+#01.2u.....
+#01122.....
+#0001....##
+#0002.....#
+#011#.....#
+001.#.....#
+1111#.....#
+.100#.....#
+###########
+"""
+
 
 def grid(text):
     rows = [r.replace(" ", "") for r in text.strip().splitlines()]
@@ -43,4 +57,5 @@ def grid(text):
 EXPECTED = {
     "donjon1-a.png": grid(DONJON1_A),
     "donjon2-start.jpg": grid(DONJON2_START),
+    "donjon2-b.jpg": grid(DONJON2_B),
 }

@@ -112,8 +112,10 @@ def capture_screen(region=None) -> Capture:
     return Capture(shot, (mon["left"], mon["top"]), shot.shape[1] / mon["width"])
 
 
-def capture_game(activate: bool = True, settle: float = 0.6) -> Optional[Capture]:
-    """Capture the Minesweeper window, None if it is not open."""
+def capture_game(activate: bool = True, settle: float = 0.6, tries: int = 6) -> Optional[Capture]:
+    """Capture the Minesweeper window, None if it is not open. Waits until
+    the picture is still (no animation, no scrolling of the Adventure view):
+    two captures in a row must match."""
     win = find_game_window()
     if win is None:
         return None
@@ -123,4 +125,12 @@ def capture_game(activate: bool = True, settle: float = 0.6) -> Optional[Capture
         time.sleep(settle)
         win = find_game_window() or win
         rect = win[1]
-    return capture_screen(rect)
+    cap = capture_screen(rect)
+    for _ in range(tries):
+        time.sleep(0.15)
+        nxt = capture_screen(rect)
+        if nxt.image.shape == cap.image.shape and \
+                np.abs(nxt.image.astype(np.int16) - cap.image.astype(np.int16)).mean() < 1.5:
+            return nxt
+        cap = nxt
+    return cap

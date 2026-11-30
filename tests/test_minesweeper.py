@@ -150,7 +150,7 @@ def test_challenge_hole_is_read_whole():
 ADV = os.path.join(DATA, "adventure")
 
 
-@pytest.mark.parametrize("name", ["donjon1-a.png", "donjon2-start.jpg"])
+@pytest.mark.parametrize("name", ["donjon1-a.png", "donjon2-start.jpg", "donjon2-b.jpg"])
 def test_adventure_matches_hand_solution(name):
     from adventure_labels import EXPECTED as ADV_EXPECTED
     from mines_helper.adventure import looks_like_adventure, read_adventure
@@ -172,3 +172,30 @@ def test_adventure_matches_hand_solution(name):
 def test_classic_boards_are_not_adventure(path):
     from mines_helper.adventure import looks_like_adventure
     assert not looks_like_adventure(cv2.imread(path))
+
+
+def test_interrupted_search_never_claims_certainty():
+    """With no time to search, nothing may be reported certain."""
+    import random
+    rnd = random.Random(1)
+    rows = []
+    for r in range(40):
+        rows.append("".join(rnd.choice(".....1") for _ in range(40)))
+    try:
+        a = analyse(rows, budget=1, time_limit=0.0001)
+    except Contradiction:
+        return
+    full = analyse(rows, time_limit=30)
+    assert a.mines <= full.mines and a.safes <= full.safes
+
+
+def test_big_open_board_is_fast():
+    """A large board full of unknowns (e.g. a misread view) must not hang."""
+    import time as _t
+    rows = ["." * 40] + ["." + "1" * 38 + "."] * 2 + ["." * 40] * 30
+    t0 = _t.monotonic()
+    try:
+        analyse(rows, time_limit=2.0)
+    except Contradiction:
+        pass
+    assert _t.monotonic() - t0 < 6
