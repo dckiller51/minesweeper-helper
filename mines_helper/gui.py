@@ -18,9 +18,9 @@ from .game import IS_WINDOWS, capture_game, enable_dpi_awareness, find_game_wind
 from .i18n import (LANGUAGES, cell_name, detect_language, get_language, load_settings,
                    save_settings, set_language, t)
 from .overlay import BADFLAG, GUESS, MINE, SAFE, Overlay
-from .solver import Contradiction, analyse, analyse_reading
+from .solver import Contradiction, analyse_reading
 from .adventure import looks_like_adventure, read_adventure
-from .vision import board_clipped, find_lattice, read_board
+from .vision import board_clipped, read_board
 
 ACCENT = "#0a5bd3"
 KOFI_RED = "#FF5E5B"
@@ -28,9 +28,12 @@ KOFI_RED_DARK = "#e04845"
 COVERED = "#9fd3f7"
 
 
-def read_any(img):
-    """Adventure view or classic board."""
-    if looks_like_adventure(img):
+MODES = ("auto", "classic", "adventure")
+
+
+def read_any(img, mode="auto"):
+    """Adventure view or classic board ("auto": recognised from the picture)."""
+    if mode == "adventure" or (mode == "auto" and looks_like_adventure(img)):
         return read_adventure(img)
     return read_board(img)
 
@@ -64,6 +67,9 @@ class App:
         self.live = tk.BooleanVar(value=False)
         self.trust_flags = tk.BooleanVar(value=False)
         self.hunt = tk.BooleanVar(value=False)
+        self.mode = self.settings.get("mode", "auto")
+        if self.mode not in MODES:
+            self.mode = "auto"
         self.show_overlay.trace_add("write", lambda *_: self._on_overlay_toggle())
         self.live.trace_add("write", lambda *_: self._on_live_toggle())
         self.trust_flags.trace_add("write", lambda *_: self._reanalyse())
@@ -81,7 +87,8 @@ class App:
             self.log(t("not_windows"))
 
     def _save(self):
-        self.settings.update(language=get_language(), overlay=bool(self.show_overlay.get()))
+        self.settings.update(language=get_language(), overlay=bool(self.show_overlay.get()),
+                             mode=self.mode)
         save_settings(self.settings)
 
     def _quit(self):
@@ -147,6 +154,12 @@ class App:
         self.lang_box.set(LANGUAGES[get_language()])
         self.lang_box.pack(side="left", padx=6)
         self.lang_box.bind("<<ComboboxSelected>>", self._on_language)
+        ttk.Label(opts, text=t("mode")).pack(side="left", padx=(10, 0))
+        self.mode_box = ttk.Combobox(opts, state="readonly", width=11,
+                                     values=[t("mode_" + m) for m in MODES])
+        self.mode_box.set(t("mode_" + self.mode))
+        self.mode_box.pack(side="left", padx=6)
+        self.mode_box.bind("<<ComboboxSelected>>", self._on_mode)
 
         ttk.Label(right, text=t("log_title")).grid(row=8, column=0, sticky="w", pady=(10, 0))
         self.logbox = tk.Text(right, height=9, width=44, wrap="word", state="disabled",
@@ -159,6 +172,14 @@ class App:
         ttk.Label(right, text=t("disclaimer"), foreground="#888", font=("Segoe UI", 8),
                   wraplength=340, justify="left").grid(row=11, column=0, columnspan=2, sticky="w",
                                                        pady=(8, 0))
+
+    def _on_mode(self, _ev=None):
+        names = {t("mode_" + m): m for m in MODES}
+        mode = names.get(self.mode_box.get(), "auto")
+        if mode != self.mode:
+            self.mode = mode
+            self._save()
+            self.log(t("mode_set", mode=self.mode_box.get()))
 
     def _on_language(self, _ev=None):
         names = {v: k for k, v in LANGUAGES.items()}
@@ -387,7 +408,7 @@ class App:
             if cap is None:
                 self.events.put(("error", t("game_missing")))
                 return
-            rd = read_any(cap.image)
+            rd = read_any(cap.image, self.mode)
             if rd is None:
                 self.events.put(("error", t("no_board_game", path=save_debug(cap.image))))
                 return
@@ -498,7 +519,7 @@ class App:
         if img is None:
             self.set_status(t("img_bad"), error=True)
             return
-        rd = read_any(img)
+        rd = read_any(img, self.mode)
         if rd is None:
             self.set_status(t("img_nogrid"), error=True)
             return

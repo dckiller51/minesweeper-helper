@@ -7,6 +7,9 @@ A board is a list of rows of one-character codes:
     "?"  covered cell with a question mark (same as ".")
     "*"  revealed mine (lost game)
     "u"  revealed cell whose number could not be read (no constraint)
+    "o"  Adventure bare floor: either a real 0, or the place of a monster or
+         trap already met, which the numbers still count. Never shown as a
+         move; its neighbours are safe if it is a 0.
 
 Flags are NOT trusted by default: a player's flag can be wrong, and a wrong
 flag would make every deduction around it wrong. Pass trust_flags=True for
@@ -25,6 +28,7 @@ from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 Cell = Tuple[int, int]
 COVERED = set(".?F")
+UNKNOWN = COVERED | {"o"}
 
 
 class Contradiction(Exception):
@@ -66,7 +70,7 @@ def constraints(board: Sequence[str], trust_flags: bool = False):
                 v = board[p[0]][p[1]]
                 if v == "*" or (v == "F" and trust_flags):
                     known += 1
-                elif v in COVERED:
+                elif v in UNKNOWN:
                     unknown.add(p)
             need = int(ch) - known
             if need < 0 or need > len(unknown):
@@ -76,22 +80,56 @@ def constraints(board: Sequence[str], trust_flags: bool = False):
     return out
 
 
-class _Search:
-    """DPLL over "exactly k of these cells" constraints."""
+def implications(board: Sequence[str]):
+    """[(y, x)]: y can be a mine only if x is ("o" cells: a bare floor that
+    is not a met monster is a 0, so its neighbours hold nothing)."""
+    out = []
+    for r, row in enumerate(board):
+        for c, ch in enumerate(row):
+            if ch == "o":
+                for p in neighbours(board, r, c):
+                    if board[p[0]][p[1]] in UNKNOWN:
+                        out.append((p, (r, c)))
+    return out
 
-    def __init__(self, cons, budget, deadline=None):
+
+class _Search:
+    """DPLL over "exactly k of these cells" constraints and "y implies x"
+    pairs. Constraint i is queued as i, the pairs of cell p as ("c", p)."""
+
+    def __init__(self, cons, budget, deadline=None, imps=()):
         self.deadline = deadline
         self.cons = cons
-        self.by_cell: Dict[Cell, List[int]] = {}
+        self.imps = list(imps)
+        self.by_cell: Dict[Cell, list] = {}
         for i, (u, _) in enumerate(cons):
             for p in u:
                 self.by_cell.setdefault(p, []).append(i)
+        self.imp_of: Dict[Cell, list] = {}
+        for y, x in self.imps:
+            self.imp_of.setdefault(y, []).append((y, x))
+            self.imp_of.setdefault(x, []).append((y, x))
+        for p in self.imp_of:
+            self.by_cell.setdefault(p, []).append(("c", p))
+        self.cells = list(self.by_cell)
         self.budget = budget
         self.exhausted = False
 
-    def _propagate(self, a: Dict[Cell, int], queue: List[int]) -> bool:
+    def _propagate(self, a: Dict[Cell, int], queue: list) -> bool:
         while queue:
             i = queue.pop()
+            if isinstance(i, tuple):                 # implications of a cell
+                for y, x in self.imp_of[i[1]]:
+                    vy, vx = a.get(y), a.get(x)
+                    if vy == 1 and vx == 0:
+                        return False
+                    if vy == 1 and vx is None:
+                        a[x] = 1
+                        queue.extend(self.by_cell[x])
+                    elif vx == 0 and vy is None:
+                        a[y] = 0
+                        queue.extend(self.by_cell[y])
+                continue
             u, n = self.cons[i]
             m = sum(a.get(p, 0) for p in u)
             free = [p for p in u if p not in a]
@@ -120,6 +158,11 @@ class _Search:
             if free and (best_free is None or len(free) < len(best_free)):
                 best, best_free = i, free
         if best is None:
+            # cells only tied by implications: "o" cells met, others empty
+            # (always consistent: a free y is 0, a free x is 1)
+            for p in self.cells:
+                if p not in a:
+                    a[p] = 1 if any(x == p for _, x in self.imp_of.get(p, ())) else 0
             return a
         p = best_free[0]
         for v in (1, 0):
@@ -133,8 +176,9 @@ class _Search:
         return None
 
 
-def _components(cons):
-    cells = {p for u, _ in cons for p in u}
+def _components(cons, imps=()):
+    """[(constraints, implications)] of each group of linked cells."""
+    cells = {p for u, _ in cons for p in u} | {p for pair in imps for p in pair}
     parent = {p: p for p in cells}
 
     def find(p):
@@ -147,16 +191,24 @@ def _components(cons):
         u = list(u)
         for q in u[1:]:
             parent[find(q)] = find(u[0])
+    for y, x in imps:
+        parent[find(y)] = find(x)
     groups: Dict[Cell, list] = {}
+    igroups: Dict[Cell, list] = {}
     for i, (u, _) in enumerate(cons):
         groups.setdefault(find(next(iter(u))), []).append(i)
-    return [[cons[i] for i in idx] for idx in groups.values()]
+    for pair in imps:
+        igroups.setdefault(find(pair[0]), []).append(pair)
+    # groups without any number tell nothing: skipped
+    return [([cons[i] for i in idx], igroups.get(k, [])) for k, idx in groups.items()]
 
 
-def _count_solutions(cons, limit=100000, deadline=None):
+def _count_solutions(cons, limit=100000, deadline=None, imps=()):
     """Exact per-cell mine counts over all solutions (small components)."""
-    cells = sorted({p for u, _ in cons for p in u}, key=lambda p: -sum(p in u for u, _ in cons))
+    cells = sorted({p for u, _ in cons for p in u} | {p for pair in imps for p in pair},
+                   key=lambda p: -sum(p in u for u, _ in cons))
     by_cell = {p: [i for i, (u, _) in enumerate(cons) if p in u] for p in cells}
+    imp_of = {p: [pr for pr in imps if p in pr] for p in cells}
     mines = [0] * len(cons)
     free = [len(u) for u, _ in cons]
     counts = {p: 0 for p in cells}
@@ -181,6 +233,13 @@ def _count_solutions(cons, limit=100000, deadline=None):
                 if m > cons[i][1] or m + f < cons[i][1]:
                     ok = False
                     break
+            if ok:
+                for y, x in imp_of[p]:
+                    vy = v if y == p else assign.get(y)
+                    vx = v if x == p else assign.get(x)
+                    if vy == 1 and vx == 0:
+                        ok = False
+                        break
             if not ok:
                 continue
             for i in by_cell[p]:
@@ -205,9 +264,9 @@ def analyse(board: Sequence[str], trust_flags: bool = False, budget: int = 20000
     res = Analysis()
     deadline = time.monotonic() + time_limit if time_limit else None
     cons = constraints(board, trust_flags)
-    for comp in _components(cons):
-        s = _Search(comp, budget, deadline)
-        first = s.solve({}, list(range(len(comp))))
+    for comp, imps in _components(cons, implications(board)):
+        s = _Search(comp, budget, deadline, imps)
+        first = s.solve({}, list(range(len(comp))) + [("c", p) for p in s.imp_of])
         if first is None:
             if s.exhausted:
                 res.complete = False
@@ -236,14 +295,14 @@ def analyse(board: Sequence[str], trust_flags: bool = False, budget: int = 20000
         undecided = [p for p, v in seen.items() if len(v) == 2]
         if undecided:
             try:
-                if len({p for u, _ in comp for p in u}) > 60:
+                if len(s.cells) > 60:
                     raise TimeoutError
-                total, counts = _count_solutions(comp, deadline=deadline)
+                total, counts = _count_solutions(comp, deadline=deadline, imps=imps)
                 for p in undecided:
                     res.risk[p] = counts[p] / total
             except TimeoutError:
                 for p in undecided:       # local estimate: worst constraint around it
-                    res.risk[p] = max(n / len(u) for u, n in comp if p in u)
+                    res.risk[p] = max([n / len(u) for u, n in comp if p in u] or [0.5])
     for p in res.mines:
         res.risk[p] = 1.0
     for p in res.safes:

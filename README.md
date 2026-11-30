@@ -51,11 +51,14 @@ Options:
   a flag that cannot be a mine is shown.
 - **Detonation challenge**: when no mine is certain, the most likely mine is
   suggested (instead of the least risky cell).
-- **Adventure**: detected automatically. Only the visible part of the map is
-  used; the map goes on outside the window, so numbers at the edge of the
+- **Adventure**: detected automatically, or choose *Mode: Adventure* (or
+  *Classic*) if the detection gets it wrong. Only the visible part of the map
+  is used; the map goes on outside the window, so numbers at the edge of the
   screen are handled with care. Items, the explorer and visible traps are
-  never marked. Numbers not seen yet in training (3 and more) are ignored
-  until captures of them are added.
+  never marked. The numbers keep counting monsters and traps already met, so
+  a bare floor tile is read as "a real 0, or a monster/trap already met".
+  Numbers 1 to 4 are known; higher ones are ignored until captures of them
+  are added.
 - **Open an image… / Paste an image**: analyses a screenshot
   (Windows + Shift + S, then "Paste an image").
 

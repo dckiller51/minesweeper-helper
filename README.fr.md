@@ -54,11 +54,14 @@ Options :
   signalé.
 - **Défi Détonation** : quand aucune mine n'est certaine, la mine la plus
   probable est proposée (au lieu de la case la moins risquée).
-- **Aventure** : détectée automatiquement. Seule la partie visible de la carte
-  est utilisée ; la carte continue hors de la fenêtre, donc les chiffres au
-  bord de l'écran sont traités avec prudence. Les objets, l'explorateur et les
-  pièges visibles ne sont jamais marqués. Les chiffres pas encore appris (3 et
-  plus) sont ignorés jusqu'à l'ajout de captures.
+- **Aventure** : détectée automatiquement, ou choisissez *Mode : Aventure*
+  (ou *Classique*) si la détection se trompe. Seule la partie visible de la
+  carte est utilisée ; la carte continue hors de la fenêtre, donc les chiffres
+  au bord de l'écran sont traités avec prudence. Les objets, l'explorateur et
+  les pièges visibles ne sont jamais marqués. Les chiffres continuent de
+  compter les monstres et pièges déjà rencontrés : une case de sol nu est lue
+  comme « un vrai 0, ou un monstre/piège déjà rencontré ». Les chiffres 1 à 4
+  sont connus ; les suivants sont ignorés jusqu'à l'ajout de captures.
 - **Ouvrir une image… / Coller une image** : analyse une capture
   (Windows + Maj + S, puis « Coller une image »).
 

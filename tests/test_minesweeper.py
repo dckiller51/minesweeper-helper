@@ -159,19 +159,10 @@ def test_adventure_matches_hand_solution(name):
     rd = read_adventure(img)
     t = ADV_EXPECTED[name]
     w = len(t[0])
-    # bare floor holds no monster, unless the numbers say otherwise: then
-    # it is unknown (Donjon 14), the same rule as the reader
-    def pad(rows):
-        return ["." * (w + 2)] + ["." + row + "." for row in rows] + ["." * (w + 2)]
-    try:
-        truth = pad([row.replace("0", "u") for row in t])
-        tt = analyse(truth)
-    except Contradiction:
-        truth = pad([row.replace("0", ".") for row in t])
-        tt = analyse(truth)
-    from mines_helper.solver import analyse_reading
-    a = analyse_reading(rd)
-    covered = {(r, c) for r, row in enumerate(truth) for c, ch in enumerate(row) if ch == "."}
+    # bare floor: a real 0 or a monster/trap already met, as in the reader
+    truth = ["." * (w + 2)] + ["." + row.replace("0", "o") + "." for row in t] + ["." * (w + 2)]
+    a, tt = analyse(rd.board), analyse(truth)
+    covered = {(r, c) for r, row in enumerate(truth) for c, ch in enumerate(row) if ch in ".o"}
     assert not ((a.mines - tt.mines) | (a.safes - tt.safes)) & covered
     # never a wrong mark; things on the floor (explorer, trap) stay unknown,
     # so a few deductions of the hand solution may be missing
@@ -221,3 +212,19 @@ def test_adventure_native_capture_uses_real_cells():
     img = cv2.imread(os.path.join(ADV, "donjon2-native.png"))
     lat = adventure_lattice(img)
     assert 150 < lat.px < 165 and 150 < lat.py < 165
+
+
+def test_bare_floor_is_zero_or_met_monster():
+    # the 1s need a mine: the bare floor cannot be a 0 next to one, so it is
+    # the monster already met, and the dirt block is safe
+    a = analyse(["o.", "11"])
+    assert a.mines == {(0, 0)} and a.safes == {(0, 1)}
+    # a met monster next to another bare floor: that floor would show a number
+    with pytest.raises(Contradiction):
+        analyse(["o.", "o1"])
+    # the reader then falls back to the cautious board (floor unknown)
+    from mines_helper.solver import analyse_reading
+    from mines_helper.vision import BoardReading
+    rd = BoardReading(["o.", "o1"], None, cautious=["..", ".1"])
+    a = analyse_reading(rd)
+    assert rd.board == ["..", ".1"] and not a.safes and not a.mines

@@ -1,7 +1,8 @@
 """Expected cells of the Adventure captures in tests/data/adventure, on the
 full grid that covers the capture (first full cell at the lattice phase).
 
-    .  dirt block (covered)          0  bare floor, no number
+    .  dirt block (covered)          0  bare floor, no number (a 0, or a
+                                        monster/trap already met)
     1-8  number on the floor         #  wall, rock, outer frame, bottom bar
     u  item or character on floor    *  visible trap (spikes)
 """

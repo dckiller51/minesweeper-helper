@@ -254,17 +254,17 @@ def read_adventure(img: np.ndarray) -> Optional[BoardReading]:
         rows.append(row)
     # (no "empty cell next to a covered one" check here: in Adventure the
     # bare floor often touches dirt blocks the explorer has not dug)
-    dirt = {(r + 1, c + 1) for r in range(grid.rows) for c in range(grid.cols) if rows[r][c] in ".0"}
+    dirt = {(r + 1, c + 1) for r in range(grid.rows) for c in range(grid.cols) if rows[r][c] == "."}
     # things on the floor are unknown to the logic: they may be traps
     rows = [["." if ch == "x" else ch for ch in row] for row in rows]
-    # a bare floor tile holds no monster: revealed, no clue ("u"). Rarely
-    # the numbers still count something there (Donjon 14: a monster the
-    # explorer met?); the board is then contradictory and the cautious one,
-    # with bare floor unknown, is used instead
+    # a bare floor tile is a real 0, or the place of a monster or trap the
+    # explorer already met: the numbers keep counting it (Donjon 14)
     def pad(rr):
         return ["." * (grid.cols + 2)] + ["." + "".join(row) + "." for row in rr] + ["." * (grid.cols + 2)]
+    # if the numbers contradict that, the reading falls back to the bare
+    # floor being simply unknown
     cautious = pad([["." if ch == "0" else ch for ch in row] for row in rows])
-    rows = [["u" if ch == "0" else ch for ch in row] for row in rows]
+    rows = [["o" if ch == "0" else ch for ch in row] for row in rows]
     # the map continues outside the view: ring of covered cells
     plat = Lattice(grid.x0 - grid.px, grid.y0 - grid.py, grid.px, grid.py, grid.cols + 2, grid.rows + 2)
     return BoardReading(pad(rows), plat, unsure, margin=1, adventure=True, markable=dirt,
