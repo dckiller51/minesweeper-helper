@@ -90,12 +90,13 @@ def test_reading_never_gives_wrong_certainties(path):
     truth = board(name)
     rd = read_board(cv2.imread(path))
     assert rd is not None
-    # allowed differences: an unreadable number ("u"), a hole, a flag or an
-    # exploded mine read as a covered cell -- all of them only remove facts
+    # allowed differences: an unreadable number ("u"), a flag or an exploded
+    # mine read as a covered cell -- all of them only remove facts. The 4x4
+    # hole of the challenges must be read exactly.
     for i, row in enumerate(truth):
         for j, ch in enumerate(row):
             got = rd.board[i][j]
-            assert got == ch or got == "u" or (ch in "#F*" and got == "."), (i, j, ch, got)
+            assert got == ch or got == "u" or (ch in "F*" and got == "."), (i, j, ch, got)
     trust = name.startswith("flags")
     a = analyse(rd.board, trust_flags=trust)
     t = analyse(truth, trust_flags=trust)
@@ -134,3 +135,11 @@ def test_clipped_board_is_detected():
     for path in glob.glob(os.path.join(DATA, "*-screen.jpg")):
         img = cv2.imread(path)
         assert not board_clipped(img, find_lattice(img)), path
+
+
+def test_challenge_hole_is_read_whole():
+    for name in ("flags-intermediate-zoom", "flags-intermediate-screen", "detonation16-zoom",
+                 "detonation16-screen"):
+        rd = read_board(cv2.imread(os.path.join(DATA, name + ".jpg")))
+        hole = [rd.board[r][c] for r in range(6, 10) for c in range(6, 10)]
+        assert hole == ["#"] * 16, name

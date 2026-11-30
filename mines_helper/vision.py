@@ -402,6 +402,16 @@ def read_board(img: np.ndarray, min_conf: float = 0.8) -> Optional[BoardReading]
         board.append("".join(row))
     # unsure digits must not be used as facts: "u" = revealed, unreadable
     out = [list(row) for row in board]
+    # daily challenges always have a 4x4 hole in the centre of the board (with
+    # a big icon drawn in it): when part of it looks like background, it is
+    # the whole block
+    if lat.rows % 2 == 0 and lat.cols % 2 == 0 and lat.rows >= 8 and lat.cols >= 8:
+        r0, c0 = lat.rows // 2 - 2, lat.cols // 2 - 2
+        block = [(r, c) for r in range(r0, r0 + 4) for c in range(c0, c0 + 4)]
+        if sum(out[r][c] == "#" for r, c in block) >= 6 and \
+                not any(out[r][c].isdigit() or out[r][c] in "u*" for r, c in block):
+            for r, c in block:
+                out[r][c] = "#"
     # the game's holes are big shapes: a small patch of "hole" is more likely
     # a tile we could not read (e.g. an exploded mine) -> keep it covered
     seen = set()
