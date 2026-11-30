@@ -62,6 +62,9 @@ Options :
   compter les monstres et pièges déjà rencontrés : une case de sol nu est lue
   comme « un vrai 0, ou un monstre/piège déjà rencontré ». Les chiffres 1 à 4
   sont connus ; les suivants sont ignorés jusqu'à l'ajout de captures.
+- **Choisir la zone de jeu…** : si le plateau n'est pas trouvé (plein écran,
+  fenêtre inhabituelle), tracez un rectangle autour sur le jeu ; seule cette
+  partie est lue (Échap ou un simple clic : retour en automatique).
 - **Ouvrir une image… / Coller une image** : analyse une capture
   (Windows + Maj + S, puis « Coller une image »).
 

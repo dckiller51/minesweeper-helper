@@ -400,10 +400,31 @@ def read_cells(img: np.ndarray, lat: Lattice):
     return out, lab
 
 
-def read_board(img: np.ndarray, min_conf: float = 0.8) -> Optional[BoardReading]:
-    lat = find_lattice(img)
+def read_board(img: np.ndarray, min_conf: float = 0.8, lat: Optional[Lattice] = None,
+               _trim: int = 4) -> Optional[BoardReading]:
+    lat = lat or find_lattice(img)
     if lat is None:
         return None
+    rd = _read_board(img, lat, min_conf)
+    # a first or last row/column with no tile at all is not part of the board:
+    # an edge of the window (e.g. the title bar in full screen) taken as a line
+    b = rd.board
+    if _trim and lat.rows > 4 and lat.cols > 4:
+        cut = None
+        if set(b[0]) == {"#"}:
+            cut = Lattice(lat.x0, lat.y0 + lat.py, lat.px, lat.py, lat.cols, lat.rows - 1)
+        elif set(b[-1]) == {"#"}:
+            cut = Lattice(lat.x0, lat.y0, lat.px, lat.py, lat.cols, lat.rows - 1)
+        elif {row[0] for row in b} == {"#"}:
+            cut = Lattice(lat.x0 + lat.px, lat.y0, lat.px, lat.py, lat.cols - 1, lat.rows)
+        elif {row[-1] for row in b} == {"#"}:
+            cut = Lattice(lat.x0, lat.y0, lat.px, lat.py, lat.cols - 1, lat.rows)
+        if cut is not None:
+            return read_board(img, min_conf, cut, _trim - 1)
+    return rd
+
+
+def _read_board(img: np.ndarray, lat: Lattice, min_conf: float) -> BoardReading:
     cells, lab = read_cells(img, lat)
     rd = reader()
     bg = _background(lab, lat)

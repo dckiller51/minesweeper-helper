@@ -21,6 +21,19 @@ class Capture:
     image: np.ndarray            # BGR
     origin: Tuple[int, int]      # screen position of the image's top-left pixel
     scale: float = 1.0           # image pixels per screen unit
+    window: Optional[Tuple[int, int]] = None   # screen position of the game window
+
+    def crop(self, zone: Tuple[int, int, int, int]) -> "Capture":
+        """Part of a window capture: zone = (left, top, right, bottom) in
+        screen units from the window's top-left corner."""
+        l, t, r, b = zone
+        H, W = self.image.shape[:2]
+        x0, y0 = max(0, int(l * self.scale)), max(0, int(t * self.scale))
+        x1, y1 = min(W, int(r * self.scale)), min(H, int(b * self.scale))
+        win = self.window or self.origin
+        return Capture(self.image[y0:y1, x0:x1].copy(),
+                       (self.origin[0] + int(x0 / self.scale), self.origin[1] + int(y0 / self.scale)),
+                       self.scale, win)
 
     def to_screen(self, x: float, y: float) -> Tuple[int, int]:
         return int(round(self.origin[0] + x / self.scale)), int(round(self.origin[1] + y / self.scale))
@@ -131,6 +144,8 @@ def capture_game(activate: bool = True, settle: float = 0.6, tries: int = 6) -> 
         nxt = capture_screen(rect)
         if nxt.image.shape == cap.image.shape and \
                 np.abs(nxt.image.astype(np.int16) - cap.image.astype(np.int16)).mean() < 1.5:
+            nxt.window = nxt.origin
             return nxt
         cap = nxt
+    cap.window = cap.origin
     return cap

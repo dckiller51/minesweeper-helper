@@ -134,6 +134,25 @@ DETONATION = """
 1100001121102*20
 """
 
+FLAGS_HARD = """
+112........1....
+..5.............
+................
+........42......
+...........5....
+................
+......####...5..
+.....4####..4.21
+......####...310
+.3.2.2####...200
+3...........3211
+.............2..
+5.6..54....4....
+..........3.3.3.
+.....5......313.
+.2.1........101.
+"""
+
 EXPECTED = {
     "flags-intermediate": FLAGS,
     "classic16-start": START16,
@@ -149,6 +168,7 @@ EXPECTED = {
     "detonation16": DETONATION,
     "retro30-mid": EXPERT_MID,
     "garden30-mid": EXPERT_MID,
+    "flags-hard": FLAGS_HARD,      # full screen: the title bar edge is not a board line
 }
 
 

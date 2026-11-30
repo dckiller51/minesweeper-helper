@@ -14,7 +14,8 @@ import cv2
 import numpy as np
 
 from . import KOFI_URL, __version__
-from .game import IS_WINDOWS, capture_game, enable_dpi_awareness, find_game_window, foreground_window
+from .game import (IS_WINDOWS, bring_to_front, capture_game, enable_dpi_awareness, find_game_window,
+                   foreground_window)
 from .i18n import (LANGUAGES, cell_name, detect_language, get_language, load_settings,
                    save_settings, set_language, t)
 from .overlay import BADFLAG, GUESS, MINE, SAFE, Overlay
@@ -77,6 +78,7 @@ class App:
         self._mouse_down = False
         self._pending = None
         self._game_rect = None
+        self.zone = None             # (zone in the window, window size) chosen by the user
         self._thanked = False
         self._build()
         self._draw()
@@ -137,11 +139,16 @@ class App:
             row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
         ttk.Checkbutton(right, text=t("hunt"), variable=self.hunt).grid(
             row=4, column=0, columnspan=2, sticky="w", pady=(4, 0))
-        bar = ttk.Frame(right)
-        bar.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        bars = ttk.Frame(right)
+        bars.grid(row=5, column=0, columnspan=2, sticky="ew", pady=(10, 0))
+        bar = ttk.Frame(bars)
+        bar.pack(fill="x")
         ttk.Button(bar, text=t("btn_open"), command=self.on_open).pack(side="left", expand=True, fill="x")
         ttk.Button(bar, text=t("btn_paste"), command=self.on_paste).pack(side="left", expand=True,
                                                                           fill="x", padx=(6, 0))
+        self.zone_btn = ttk.Button(bars, text=t("btn_zone_on" if self.zone else "btn_zone"),
+                                   command=self.on_zone)
+        self.zone_btn.pack(fill="x", pady=(6, 0))
 
         self.summary = ttk.Label(right, text="", font=("Segoe UI", 11, "bold"), wraplength=340,
                                  justify="left")
@@ -350,7 +357,8 @@ class App:
             return
         rect = win[1]
         # the window may have moved since the capture: shift the marks with it
-        dx, dy = rect[0] - cap.origin[0], rect[1] - cap.origin[1]
+        wx, wy = cap.window or cap.origin
+        dx, dy = rect[0] - wx, rect[1] - wy
         lat = rd.lattice
 
         def pts(cells):
@@ -410,6 +418,16 @@ class App:
             if cap is None:
                 self.events.put(("error", t("game_missing")))
                 return
+            zoned = False
+            if self.zone:
+                zone, size = self.zone
+                h, w = cap.image.shape[:2]
+                if (round(w / cap.scale), round(h / cap.scale)) == size:
+                    cap = cap.crop(zone)
+                    zoned = True
+                else:                         # the window was resized: the zone no longer fits
+                    self.zone = None
+                    self.events.put(("zone_reset", None))
             rd = read_any(cap.image, self.mode)
             if rd is None:
                 self.events.put(("error", t("no_board_game", path=save_debug(cap.image))))
@@ -419,7 +437,8 @@ class App:
                 # grid is a misreading (e.g. a picture taken while scrolling)
                 self.events.put(("error", t("no_board_game", path=save_debug(cap.image))))
                 return
-            if not rd.adventure and board_clipped(cap.image, rd.lattice):
+            # (a zone drawn by the player may hug the board: no clipping test)
+            if not rd.adventure and not zoned and board_clipped(cap.image, rd.lattice):
                 self.events.put(("error", t("clipped")))
                 return
             try:
@@ -436,6 +455,10 @@ class App:
                 kind, payload = self.events.get_nowait()
                 self.busy = False
                 self._set_invisible(False)
+                if kind == "zone_reset":
+                    self.log(t("zone_reset"))
+                    self.zone_btn.configure(text=t("btn_zone"))
+                    continue
                 if kind == "board":
                     rd, cap, res = payload
                     self._analyse_board(rd, cap, quiet=self.live.get(), result=res)
@@ -449,6 +472,71 @@ class App:
         except queue.Empty:
             pass
         self.root.after(100, self._poll)
+
+    # ------------------------------------------------------------ game zone
+    def on_zone(self):
+        """The player draws a rectangle around the board on the game window;
+        only that part is read from then on. Esc or a click: automatic."""
+        if not IS_WINDOWS:
+            messagebox.showinfo(t("win_only_title"), t("win_only"))
+            return
+        win = find_game_window()
+        if win is None:
+            messagebox.showwarning(t("game_missing_title"), t("game_missing"))
+            return
+        hwnd, (l, tp, r, b) = win
+        self.overlay.hide()
+        bring_to_front(hwnd)
+        sel = tk.Toplevel(self.root)
+        sel.overrideredirect(True)
+        sel.geometry(f"{r - l}x{b - tp}+{l}+{tp}")
+        try:
+            sel.attributes("-topmost", True)
+            sel.attributes("-alpha", 0.35)
+        except tk.TclError:
+            pass
+        cv = tk.Canvas(sel, bg="#202040", highlightthickness=0, cursor="crosshair")
+        cv.pack(fill="both", expand=True)
+        cv.create_text((r - l) // 2, 40, text=t("zone_help"), fill="white",
+                       font=("Segoe UI", 16, "bold"))
+        state = {"start": None, "rect": None}
+
+        def down(ev):
+            state["start"] = (ev.x, ev.y)
+            if state["rect"]:
+                cv.delete(state["rect"])
+            state["rect"] = cv.create_rectangle(ev.x, ev.y, ev.x, ev.y, outline="#ffd400", width=3)
+
+        def move(ev):
+            if state["start"]:
+                cv.coords(state["rect"], *state["start"], ev.x, ev.y)
+
+        def finish(zone):
+            sel.destroy()
+            if zone:
+                self.zone = (zone, (r - l, b - tp))
+                self.log(t("zone_set"))
+                self.zone_btn.configure(text=t("btn_zone_on"))
+                self._start_reading(activate=True)
+            else:
+                self.zone = None
+                self.log(t("zone_auto"))
+                self.zone_btn.configure(text=t("btn_zone"))
+
+        def up(ev):
+            if not state["start"]:
+                return
+            x0, y0 = state["start"]
+            x0, x1 = sorted((x0, ev.x))
+            y0, y1 = sorted((y0, ev.y))
+            finish((x0, y0, x1, y1) if x1 - x0 > 40 and y1 - y0 > 40 else None)
+
+        cv.bind("<ButtonPress-1>", down)
+        cv.bind("<B1-Motion>", move)
+        cv.bind("<ButtonRelease-1>", up)
+        sel.bind("<Escape>", lambda _e: finish(None))
+        sel.focus_force()
+        sel.grab_set()
 
     # ---------------------------------------------------- following a game
     def _on_live_toggle(self):

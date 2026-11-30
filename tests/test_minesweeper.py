@@ -79,7 +79,8 @@ def test_labels_are_consistent(name):
 
 @pytest.mark.parametrize("path", FILES, ids=[os.path.basename(f) for f in FILES])
 def test_lattice(path):
-    lat = find_lattice(cv2.imread(path))
+    rd = read_board(cv2.imread(path))
+    lat = rd and rd.lattice
     b = board(name_of(path))
     assert lat is not None and (lat.rows, lat.cols) == (len(b), len(b[0]))
 
@@ -243,3 +244,16 @@ def test_contradictory_numbers_are_set_aside():
     rd = read_adventure(cv2.imread(os.path.join(ADV, "donjon14-c.jpg")))
     a = analyse_reading(rd)
     assert rd.conflicts and len((a.mines | a.safes) & {p for p in a.mines | a.safes if rd.visible(p)}) >= 5
+
+
+def test_zone_crop_keeps_screen_positions():
+    from mines_helper.game import Capture
+    img = cv2.imread(os.path.join(DATA, "flags-hard-fullscreen.jpg"))
+    cap = Capture(img, (100, 50), 1.0, (100, 50))
+    part = cap.crop((250, 80, 1030, 850))
+    assert part.window == (100, 50) and part.origin == (350, 130)
+    rd = read_board(part.image)
+    full = read_board(img)
+    assert rd.board == full.board
+    # a cell lands on the same screen point either way
+    assert abs(part.to_screen(*rd.lattice.centre(3, 8))[0] - cap.to_screen(*full.lattice.centre(3, 8))[0]) <= 1
