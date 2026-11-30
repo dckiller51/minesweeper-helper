@@ -28,6 +28,12 @@ def full_grid(img: np.ndarray, lat: Lattice) -> Lattice:
     """The lattice extended to every complete cell of the capture."""
     H, W = img.shape[:2]
     x0, y0 = lat.x0 % lat.px, lat.y0 % lat.py
+    # a lattice line a hair above the edge (y0 = -0.1) still starts a cell
+    if x0 > lat.px - 3:
+        x0 -= lat.px
+    if y0 > lat.py - 3:
+        y0 -= lat.py
+    x0, y0 = max(x0, 0.0), max(y0, 0.0)
     cols = int((W - x0) // lat.px)
     rows = int((H - y0) // lat.py)
     return Lattice(x0, y0, lat.px, lat.py, cols, rows)
@@ -182,9 +188,12 @@ def read_adventure(img: np.ndarray) -> Optional[BoardReading]:
         rows.append(row)
     # (no "empty cell next to a covered one" check here: in Adventure the
     # bare floor often touches dirt blocks the explorer has not dug)
-    dirt = {(r + 1, c + 1) for r in range(grid.rows) for c in range(grid.cols) if rows[r][c] == "."}
+    dirt = {(r + 1, c + 1) for r in range(grid.rows) for c in range(grid.cols) if rows[r][c] in ".0"}
     # things on the floor are unknown to the logic: they may be traps
     rows = [["." if ch == "x" else ch for ch in row] for row in rows]
+    # a dark floor tile without a number is not a zero: the explorer has not
+    # lit it yet and a monster can hide there (Donjon 14), so it is unknown
+    rows = [["." if ch == "0" else ch for ch in row] for row in rows]
     # the map continues outside the view: ring of covered cells
     padded = ["." * (grid.cols + 2)] + ["." + "".join(row) + "." for row in rows] + ["." * (grid.cols + 2)]
     plat = Lattice(grid.x0 - grid.px, grid.y0 - grid.py, grid.px, grid.py, grid.cols + 2, grid.rows + 2)
